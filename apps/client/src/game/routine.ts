@@ -62,10 +62,14 @@ export function bedTime(def: NpcDef): number {
   return H(21, 45) + habit(def, 'bed') * 12 + ((def.grade ?? 4) >= 9 ? 30 : 0); // (the lise go to bed half an hour later)
 }
 
+/** the abi and the abla at the dorm doors who hand out side quests (game/missions.ts QUEST_GIVERS) */
+const QUEST_GIVER_IDS = ['kerem', 'selin'];
+
 export function activityOf(def: NpcDef, c: RoutineClock): Activity {
   const a = planned(def, c);
   // in the rain most of them take shelter
-  if (a.out && a.out !== 'ceremony' && a.out !== 'pe' && c.raining && whim(def, 'rain', c.day) < 0.7) {
+  // (the two who hand out side quests stay at their dorm doors, rain or shine, so you can always find them)
+  if (a.out && a.out !== 'ceremony' && a.out !== 'pe' && c.raining && !QUEST_GIVER_IDS.includes(def.id) && whim(def, 'rain', c.day) < 0.7) {
     if (a.out === 'school') return { in: 'egitim' };
     if (a.out === 'plaza') return { in: 'dorm' };
     return { in: habit(def, 'shelter') < 0.5 ? 'dorm' : 'spor' };

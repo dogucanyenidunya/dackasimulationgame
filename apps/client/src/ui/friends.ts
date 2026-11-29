@@ -12,6 +12,8 @@ const PLACES: Record<string, Text> = {
   'dorm-girl': { tr: 'Kız yurdunda', en: "In the girls' dorm" },
   'dorm-boy': { tr: 'Erkek yurdunda', en: "In the boys' dorm" },
   away: { tr: 'Evcide', en: 'Home for the weekend' },
+  library: { tr: 'Kütüphanede', en: 'In the library' },
+  tunnel: { tr: 'Kampüste', en: 'On campus' },
 };
 
 export const friendName = (f: { name: string }) => f.name || L({ tr: 'Yeni oyuncu', en: 'New player' });
@@ -26,7 +28,14 @@ export interface FriendsCardDeps {
   decline: (f: Friend) => Promise<void>;
   /** unfriend or take back a request (asks first) */
   remove: (f: Friend) => Promise<void>;
+  /** the real players on campus right now who aren't your friends (nor waiting on a request either way) */
+  others?: () => Array<{ id: string; name: string; grade: number; room: string }>;
+  /** sends a friend request to one of them */
+  add?: (id: string) => Promise<void>;
 }
+
+/** where a player is, in words */
+export const placeName = (room: string) => L(PLACES[room] ?? { tr: 'Çevrimiçi', en: 'Online' });
 
 export function friendsCard(d: FriendsCardDeps): { el: HTMLElement; render: () => void } {
   const el = document.createElement('div');
@@ -50,6 +59,7 @@ export function friendsCard(d: FriendsCardDeps): { el: HTMLElement; render: () =
     const friends = (list?.filter((f) => f.status === 'accepted') ?? [])
       .map((f) => ({ f, at: d.whereIs(f.id) }))
       .sort((a, b) => Number(b.at !== undefined) - Number(a.at !== undefined) || friendName(a.f).localeCompare(friendName(b.f)));
+    const others = d.others?.() ?? [];
     const url = code ? inviteUrl(code) : '';
     const canShare = typeof navigator.share === 'function';
     const row = (f: Friend, status: string, buttons: string, on = false) => `
@@ -84,6 +94,12 @@ export function friendsCard(d: FriendsCardDeps): { el: HTMLElement; render: () =
             at === undefined ? L({ tr: 'Çevrimdışı', en: 'Offline' }) : `🟢 ${esc(L(PLACES[at] ?? { tr: 'Çevrimiçi', en: 'Online' }))}`,
             `<button type="button" class="linkish" data-act="remove">${L({ tr: 'Arkadaşlıktan çıkar', en: 'Unfriend' })}</button>`, at !== undefined)).join('')
         : `<p>${L({ tr: 'Henüz gerçek bir arkadaşın yok. Davet bağlantını gönder ya da kampüste bir oyuncunun yanına gidip E\'ye bas.', en: "No friends here yet. Send your invite link, or walk up to a player on campus and press E." })}</p>`}
+      ${others.length ? `<div class="m-section">${L({ tr: 'Şu an kampüste', en: 'On campus now' })} (${others.length})</div>
+        ${others.map((o) => `
+          <div class="friend-row on" data-peer="${esc(o.id)}">
+            <div class="rel-name"><b>${esc(o.name)}</b><span>🟢 ${esc(L(PLACES[o.room] ?? { tr: 'Çevrimiçi', en: 'Online' }))} · ${o.grade}. ${L({ tr: 'sınıf', en: 'grade' })}</span></div>
+            <div class="friend-btns"><button type="button" class="secondary" data-act="add">${L({ tr: '➕ Arkadaş ekle', en: '➕ Add friend' })}</button></div>
+          </div>`).join('')}` : ''}
       ${outgoing.length ? `<div class="m-section">${L({ tr: 'Gönderdiğin istekler', en: 'Requests you sent' })}</div>
         ${outgoing.map((f) => row(f, L({ tr: 'Cevap bekleniyor', en: 'Waiting for an answer' }),
           `<button type="button" class="linkish" data-act="remove">${L({ tr: 'Geri al', en: 'Take back' })}</button>`)).join('')}` : ''}
@@ -110,6 +126,12 @@ export function friendsCard(d: FriendsCardDeps): { el: HTMLElement; render: () =
     }
     if (act === 'retry') { void loadCode(false); return; }
     if (act === 'reset') { void loadCode(true); return; }
+    const peerId = b.closest<HTMLElement>('.friend-row')?.dataset.peer;
+    if (act === 'add' && peerId && d.add) {
+      busy = true; render();
+      try { await d.add(peerId); } finally { busy = false; if (el.isConnected) render(); }
+      return;
+    }
     const id = b.closest<HTMLElement>('.friend-row')?.dataset.id;
     const f = d.friends()?.find((x) => x.id === id);
     if (!f) return;

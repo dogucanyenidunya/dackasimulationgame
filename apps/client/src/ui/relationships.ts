@@ -12,7 +12,10 @@ function bar(v: number): string {
   return `<div class="rel-bar"><span class="mid"></span><i class="${v < 0 ? 'neg' : 'pos'}" style="${v < 0 ? `right:50%` : `left:50%`};width:${w}%"></i></div>`;
 }
 
-export function relationshipsCard(st: PlayerState, classDrawn: boolean): HTMLElement {
+/** a real player in the relationships list: a friend (online or not) or someone on campus right now */
+export interface RealPlayerRow { name: string; friend: boolean; status: string; online: boolean }
+
+export function relationshipsCard(st: PlayerState, classDrawn: boolean, real: RealPlayerRow[] = []): HTMLElement {
   const el = document.createElement('div');
   el.className = 'card missions-card rel-card';
   const gid = myGroup(st);
@@ -52,6 +55,12 @@ export function relationshipsCard(st: PlayerState, classDrawn: boolean): HTMLEle
     </div>
     <div class="m-section">${L({ tr: 'Gruplardaki arkadaşların', en: 'Your friends in each group' })}</div>
     ${groupCounts}
+    ${real.length ? `<div class="m-section">${L({ tr: 'Gerçek oyuncular', en: 'Real players' })} (${real.length})</div>
+      ${real.map((r) => `<div class="rel-row real${r.online ? ' good' : ''}">
+        <div class="rel-name"><b>${r.friend ? '⭐ ' : '🟢 '}${esc(r.name)}</b><span>${esc(r.status)}</span></div>
+        <div class="rel-level">${r.friend ? L({ tr: 'Arkadaşın', en: 'Friend' }) : L({ tr: 'Oyuncu', en: 'Player' })}</div>
+      </div>`).join('')}
+      <p class="modal-note">${L({ tr: 'Gerçek oyuncu eklemek ya da isteklerini görmek için Arkadaşlar (F).', en: 'To add real players or see requests: Friends (F).' })}</p>` : ''}
     <div class="m-section">${L({ tr: 'Tanıdığın herkes', en: 'Everyone you know' })} (${sorted.length})</div>
     ${sorted.length ? sorted.map((n) => row(n.id)).join('') : `<p>${L({ tr: 'Henüz kimseyle tanışmadın.', en: "You haven't met anyone yet." })}</p>`}`;
   return el;

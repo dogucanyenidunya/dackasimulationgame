@@ -44,7 +44,7 @@ import { DodgeballView, type DodgeResult } from '../ui/dodgeball';
 import { HideSeekView, type HideResult, type HideRole } from '../ui/hideseek';
 import { PhoneRunView, type PhoneRunResult } from '../ui/phoneRun';
 import { listFriends, myInviteCode, removeFriend, requestFriend, respondFriend, setMyName, type Friend } from '../net/friends';
-import { friendName, friendsCard } from '../ui/friends';
+import { friendName, placeName, friendsCard } from '../ui/friends';
 import { askConfirm } from '../ui/confirm';
 import { flushCloudSave, saveToCloud } from '../net/cloudSave';
 import { MS_PER_MIN_DAY, MS_PER_MIN_NIGHT, absMinutes, alignOffset, worldNow } from '../game/worldClock';
@@ -996,6 +996,10 @@ export class CampusScene extends Phaser.Scene {
     const ui = friendsCard({
       friends: () => (this.friendsReady ? [...this.friends.values()] : null),
       whereIs: (id) => { const p = this.peers.get(id); return p && !p.leaving ? p.room : undefined; },
+      others: () => [...this.peers.entries()].filter(([id, p]) => !p.leaving && !this.friends.has(id))
+        .map(([id, p]) => ({ id, name: p.profile.name, grade: p.profile.grade, room: p.room || 'campus' }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'tr')),
+      add: async (id) => { const p = this.peers.get(id); const a = p ? this.friendAction(p) : null; if (a && !a.locked) await a.run(); },
       inviteCode: (reset) => myInviteCode(reset),
       accept: (f) => this.acceptFriend(f),
       decline: async (f) => { await respondFriend(f.id, false); await this.refreshFriends(); },
@@ -3025,9 +3029,12 @@ export class CampusScene extends Phaser.Scene {
   private isRaining(day = this.save.clock.day): boolean {
     // online, the campus day decides (your day numbers are your own, the weather is everyone's)
     if (this.synced() && this.worldOffset !== null) day += this.worldOffset;
-    let h = day * 2654435761 >>> 0;
-    h ^= h >>> 13;
-    return h % 100 < 25;
+    // (a proper integer mix: the old one rained on nearly two days in three at the campus's large day numbers, not one in four)
+    let h = day | 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    h ^= h >>> 16;
+    return (h >>> 0) % 100 < 25;
   }
 
   /** rain on rainy days; nothing falls otherwise */
@@ -4472,7 +4479,22 @@ export class CampusScene extends Phaser.Scene {
 
   private showRelationships() {
     this.player.setVelocity(0, 0);
-    this.hud.openCard(relationshipsCard(this.save.state, !!this.save.state.once.classDrawn), ['Escape']);
+    // the real players too: your friends (online or not), then whoever else is on campus right now
+    const real: Array<{ name: string; friend: boolean; status: string; online: boolean }> = [];
+    if (this.net) {
+      for (const f of this.friends.values()) {
+        if (f.status !== 'accepted') continue;
+        const p = this.peers.get(f.id);
+        const on = !!p && !p.leaving;
+        real.push({ name: friendName(f), friend: true, online: on, status: on ? `🟢 ${placeName(p!.room || 'campus')}` : L({ tr: 'Çevrimdışı', en: 'Offline' }) });
+      }
+      for (const [id, p] of this.peers) {
+        if (p.leaving || this.friends.get(id)?.status === 'accepted') continue;
+        real.push({ name: p.profile.name, friend: false, online: true, status: `${placeName(p.room || 'campus')} · ${p.profile.grade}. ${L({ tr: 'sınıf', en: 'grade' })}` });
+      }
+      real.sort((a, b) => Number(b.online) - Number(a.online) || Number(b.friend) - Number(a.friend) || a.name.localeCompare(b.name, 'tr'));
+    }
+    this.hud.openCard(relationshipsCard(this.save.state, !!this.save.state.once.classDrawn, real), ['Escape']);
   }
 
   private mc(): MissionCtx {
