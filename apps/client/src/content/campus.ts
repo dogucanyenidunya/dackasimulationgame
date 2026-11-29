@@ -623,3 +623,5 @@ export function buildingOfDoor(d: Door): Building | undefined {
 
 /** Cemil Emmi sweeps in front of the boys' dorm by day */
 export const CEMIL_OUT: [number, number] = [23.5, 20.2];
+/** and Cici Anne in front of the girls' dorm (beside its door, on the north side) */
+export const CICI_OUT: [number, number] = [10.9, 26.3];

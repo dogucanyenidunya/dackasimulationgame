@@ -3,7 +3,7 @@ import { TouchControls, isTouch, onTouchMode } from '../ui/touch';
 import { onboardingCard } from '../ui/onboarding';
 import { BODY_FONT, TITLE_FONT, titleCase } from '../ui/fonts';
 import {
-  AQUEDUCT, AQUEDUCT_PIER, BENCHES, BLOCK_TILES, BUST, CABIN, CEMIL_OUT, STAIRS, COURTS, DORM_COURT, EXTRA_COURTS, PLAY_COURTS, FLAGPOLE, FLOWERS, PULLUP_BARS, GATE, GATES, GATE_IN, LAYOUT, SCHOOL_FRONT, LAMPS, SPAWN, LOCATIONS, MAP_H, MAP_W, PATROL_ROUTE, PLAZA_ALLOWED, PLAZA_EVENING, SOLID_TILES, T, TILE, TREES, BUILDINGS, OUTDOOR_SINK, timWallAt, wallAt,
+  AQUEDUCT, AQUEDUCT_PIER, BENCHES, BLOCK_TILES, BUST, CABIN, CEMIL_OUT, CICI_OUT, STAIRS, COURTS, DORM_COURT, EXTRA_COURTS, PLAY_COURTS, FLAGPOLE, FLOWERS, PULLUP_BARS, GATE, GATES, GATE_IN, LAYOUT, SCHOOL_FRONT, LAMPS, SPAWN, LOCATIONS, MAP_H, MAP_W, PATROL_ROUTE, PLAZA_ALLOWED, PLAZA_EVENING, SOLID_TILES, T, TILE, TREES, BUILDINGS, OUTDOOR_SINK, timWallAt, wallAt,
   MEYDAN_STAIRS, PYRAMID, TRIBUNE, inPeArea, BARRIERS, CAGES, MEYDAN_RAMP, SOUTH_STAIRS, SOUTH_WALL, TUNNEL, TUNNEL_IN, TUNNEL_STAIRS,
   AGE_ZONES, CENTER_ZONES, inDormBacks, liseYard, EVENING_CENTER, EVENING_ZONES, buildMap, doorInPassage, doorStandTile, inPoly, nearestEdge, passageAt, type Building, type Location, type Rect,
 } from '../content/campus';
@@ -13,6 +13,7 @@ import {
 import { L, t, getLang, onLangChange } from '../i18n';
 import { Hud } from '../ui/hud';
 import { timetableCard } from '../ui/timetable';
+import { caretakerName, caretakerOf, caretakerTo, isCici, setCaretaker } from '../content/caretaker';
 import { LIBRARIAN_AT, LIB_DESK, LIB_EXIT, LIB_H, LIB_OX, LIB_SPAWN, LIB_W, READING_TABLES, STACKS, buildLibrary } from '../content/library';
 import { shareReportCard } from '../ui/reportShare';
 import { sfx } from '../audio';
@@ -259,7 +260,7 @@ export class CampusScene extends Phaser.Scene {
   private sleeping = false;
   private layoutReset = false;
   /** the HD-2D view (null = classic 2D) */
-  /** Cemil Emmi (in the boys' dorm and at its door by day), your Wednesday visitor */
+  /** the dorm caretaker, Cemil Emmi or Cici Anne (in your dorm and at its door by day), your Wednesday visitor */
   private cemilIn!: Phaser.GameObjects.Sprite;
   private cemilOut!: Phaser.Physics.Arcade.Sprite;
   /** a pick-up game: friends on their way to the court */
@@ -476,8 +477,10 @@ export class CampusScene extends Phaser.Scene {
       const pier = this.add.rectangle((px + AQUEDUCT_PIER / 2) * TILE, (AQUEDUCT.y + AQUEDUCT.h / 2) * TILE, AQUEDUCT_PIER * TILE, AQUEDUCT.h * TILE).setVisible(false);
       trees.add(pier);
     }
-    // Cemil Emmi sweeps in front of the boys' dorm by day
-    this.cemilOut = trees.create(CEMIL_OUT[0] * TILE, CEMIL_OUT[1] * TILE, 'player', 0) as Phaser.Physics.Arcade.Sprite;
+    // the caretaker sweeps in front of your dorm by day: Cemil Emmi at the boys', Cici Anne at the girls'
+    setCaretaker(this.save.character.gender === 'girl');
+    const careOut = isCici() ? CICI_OUT : CEMIL_OUT;
+    this.cemilOut = trees.create(careOut[0] * TILE, careOut[1] * TILE, 'player', 0) as Phaser.Physics.Arcade.Sprite;
     // the three-sided pyramid in the very centre of the Merkez Meydan
     const pyr = trees.create(PYRAMID.x * TILE, PYRAMID.y * TILE, 'pyramid') as Phaser.Physics.Arcade.Sprite;
     pyr.setScale(1 / ART_RES).setOrigin(0.5, 1 - PYRAMID_SIZE.foot / 2 / PYRAMID_SIZE.h).setDepth(PYRAMID.y * TILE + 6).refreshBody();
@@ -1086,9 +1089,11 @@ export class CampusScene extends Phaser.Scene {
     for (const [x, y] of PHONES) this.add.image((ROOM_OX + x + 0.5) * TILE, (y + 0.85) * TILE, 'payphone').setOrigin(0.5, 1).setDepth((y + 1) * TILE + 20);
     tag(PHONES[0][0] + 0.5, PHONES[0][1] - 0.35, L({ tr: 'Telefonlar', en: 'Phones' }));
     tag(PCS[1][0], PCS[1][1] - 0.7, L({ tr: 'Bilgisayarlar', en: 'Computers' }));
-    // Cemil Emmi, the old caretaker of the boys' dorm
-    makeCharacterTexture(this, 'cemil', { ...DEFAULT_LOOK, skin: '#d9a77d', hair: '#c9c9c9', hairStyle: 1, skirt: false, top: '#6b5a44', bottom: '#3a3a3a', glasses: true });
-    fitCharacter(this.cemilOut.setTexture('cemil', 0), 1.12).setDepth(CEMIL_OUT[1] * TILE + 16);
+    // the dorm's caretaker: old Cemil Emmi at the boys', Cici Anne (grey bun, cardigan, apron skirt) at the girls'
+    makeCharacterTexture(this, 'cemil', isCici()
+      ? { ...DEFAULT_LOOK, skin: '#e3b48c', hair: '#cfcfcf', hairStyle: 2, skirt: true, top: '#8a3f4a', bottom: '#4a4f5a', glasses: true }
+      : { ...DEFAULT_LOOK, skin: '#d9a77d', hair: '#c9c9c9', hairStyle: 1, skirt: false, top: '#6b5a44', bottom: '#3a3a3a', glasses: true });
+    fitCharacter(this.cemilOut.setTexture('cemil', 0), 1.12).setDepth((isCici() ? CICI_OUT : CEMIL_OUT)[1] * TILE + 16);
     this.cemilOut.refreshBody();
     (this.cemilOut.body as Phaser.Physics.Arcade.StaticBody).setSize(16, 10).setOffset(10, 24);
     this.cemilIn = fitCharacter(this.add.sprite((ROOM_OX + CEMIL_IN[0]) * TILE, CEMIL_IN[1] * TILE, 'cemil', 1), 1.12).setDepth(CEMIL_IN[1] * TILE + 16).setVisible(false);
@@ -1828,8 +1833,8 @@ export class CampusScene extends Phaser.Scene {
   private updateCharacters() {
     const c = this.save.clock;
     const m = c.minutes;
-    const boy = this.save.character.gender === 'boy';
-    this.cemilIn.setVisible(this.room === 'dorm' && boy && m >= 7 * 60 && m < lightsOut());
+    // (each dorm has its own: inside, in the hall by the door, from morning to lights out)
+    this.cemilIn.setVisible(this.room === 'dorm' && m >= 7 * 60 && m < lightsOut());
     const outDay = m >= 8 * 60 && m < 18 * 60;
     this.cemilOut.setVisible(outDay);
     (this.cemilOut.body as Phaser.Physics.Arcade.StaticBody).enable = outDay;
@@ -1845,7 +1850,7 @@ export class CampusScene extends Phaser.Scene {
       return { label: L({ tr: 'Yetim (kedi)', en: 'Yetim (cat)' }), open: () => { const g = ctx(); this.panel.open(() => yetimPanel(g, cat)); } };
     }
     if (this.cemilOut.visible && Phaser.Math.Distance.Between(this.cemilOut.x, this.cemilOut.y, this.player.x, this.player.y) < TALK_RANGE) {
-      return { label: 'Cemil Emmi', open: () => { const g = ctx(); this.panel.open(() => cemilPanel(g)); } };
+      return { label: caretakerName(), open: () => { const g = ctx(); this.panel.open(() => cemilPanel(g)); } };
     }
     // the wash basins outside the Yemekhane
     {
@@ -2120,7 +2125,7 @@ export class CampusScene extends Phaser.Scene {
         return { id: 'mate', label: L({ tr: `${this.tagged(def)} ile…`, en: `${this.tagged(def)}…` }), npc: def };
       }
     }
-    if (this.cemilIn.visible && Phaser.Math.Distance.Between(this.cemilIn.x, this.cemilIn.y, this.player.x, this.player.y) < TALK_RANGE) return { id: 'cemil', label: 'Cemil Emmi' };
+    if (this.cemilIn.visible && Phaser.Math.Distance.Between(this.cemilIn.x, this.cemilIn.y, this.player.x, this.player.y) < TALK_RANGE) return { id: 'cemil', label: caretakerName() };
     return null;
   }
 
@@ -5075,7 +5080,7 @@ export class CampusScene extends Phaser.Scene {
     let ok = false;
     await new Promise<void>((resolve) => {
       this.panel.open(() => ({
-        title: L({ tr: 'Gece yarısı…', en: 'Middle of the night…' }), sub: L({ tr: 'Cemil Emmi\'nin görevi', en: "Cemil Emmi's task" }),
+        title: L({ tr: 'Gece yarısı…', en: 'Middle of the night…' }), sub: L({ tr: `${caretakerOf()} görevi`, en: `${caretakerName()}'s task` }),
         rooms: [{ id: 'night', name: L({ tr: 'Yatağın', en: 'Your bed' }),
           note: L({ tr: 'Gözlerini açtın. O koca bardak su… çişin geldi! Kalkarsan belletmen yakalar. Sabaha kadar tutmalısın.', en: 'Your eyes snap open. That big glass of water… you need to pee! Get up and the belletmen will catch you. Hold it until morning.' }),
           actions: [{ id: 'hold', label: L({ tr: '😬 Tut!', en: '😬 Hold it!' }), run: async () => {
@@ -5087,7 +5092,7 @@ export class CampusScene extends Phaser.Scene {
       const done = () => { if (!this.panel.isOpen) resolve(); else this.time.delayedCall(200, done); };
       this.time.delayedCall(200, done);
     });
-    if (ok) { st.cemil.pee = 'held'; ctx.gain({ xp: 30 }); this.hud.toast(L({ tr: '💪 Sabaha kadar tuttun! Cemil Emmi\'ye anlat.', en: '💪 You held it until morning! Go tell Cemil Emmi.' }), 'good'); }
+    if (ok) { st.cemil.pee = 'held'; ctx.gain({ xp: 30 }); this.hud.toast(L({ tr: `💪 Sabaha kadar tuttun! ${caretakerTo()} anlat.`, en: `💪 You held it until morning! Go tell ${caretakerName()}.` }), 'good'); }
     else {
       st.cemil.peeFails++;
       st.cemil.wetDay = this.save.clock.minutes >= 7 * 60 ? this.save.clock.day + 1 : this.save.clock.day;

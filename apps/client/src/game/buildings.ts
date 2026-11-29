@@ -1,4 +1,5 @@
 // What you can do inside each building (step 3 of the prototype). Interiors are menus for now.
+import { caretakerName, isCici } from '../content/caretaker';
 import { L, type Text } from '../i18n';
 import type { Panel, PanelView, ActionView, RoomView } from '../ui/panel';
 import { GUARDIANS, type Attributes, type CharacterData } from '../content/character';
@@ -856,7 +857,7 @@ export function araOgun(ctx: GameCtx): PanelView {
   return { title: T('Ara öğün', 'Afternoon snack'), sub: 'Yemekhane', status: status(ctx), rooms: [snackRoom(ctx)] };
 }
 
-/** Şakir Abi and Cemil Emmi keep their trust in `friends` under these ids */
+/** Şakir Abi and the dorm caretaker (Cemil Emmi / Cici Anne) keep their trust in `friends` under these ids */
 const SAKIR = 'sakir';
 const CEMIL = 'cemil';
 
@@ -2784,29 +2785,36 @@ function councilHallActions(ctx: GameCtx): ActionView[] {
   return out;
 }
 
-// ---------------- Cemil Emmi (boys' dorm caretaker) ----------------
+// ---------------- the dorm caretaker: Cemil Emmi (boys' dorm), Cici Anne (girls' dorm) ----------------
 
-/** Cemil Emmi between tasks: a hand with the broom, a game of chess, and the old days */
+/** a line in the caretaker's voice: Cemil Emmi's ("evlat", "aslanım"), or Cici Anne's ("kızım", "güzelim") */
+const careSay = (boyTr: string, boyEn: string, girlTr: string, girlEn: string) => (isCici() ? T(girlTr, girlEn) : T(boyTr, boyEn));
+
+/** the caretaker between tasks: a hand with the broom, a game of chess, and the old days */
 function cemilActions(ctx: GameCtx): ActionView[] {
   const st = ctx.st;
   const f = Math.round(st.friends[CEMIL] ?? 0);
   const once = (key: string) => (doneToday(ctx, `${key}-cemil`) ? T('Bugün zaten yaptın.', 'Already done today.') : undefined);
   const mark = (key: string) => markToday(ctx, `${key}-cemil`);
-  const say = (tr: string, en: string) => ctx.panel.message('Cemil Emmi', T(tr, en));
+  const say = (text: string) => ctx.panel.message(caretakerName(), text);
   const win = Math.min(0.3, 0.05 + ctx.ch.attributes.knowledge / 400);
-  const times: Array<[string, string]> = [
-    ['"Ben buraya geldiğimde bu ağaçlar senin boyundaydı. Şimdi bak." Çınara uzun uzun baktı.', '"When I came here these trees were your height. Look at them now." He gazed up at the plane tree for a long while.'],
-    ['"Bir kış kaloriferler bozulmuştu. Koğuştakiler yatakları yan yana çekip yorganları birleştirdi, sabaha kadar fıkra anlattılar. Kimse üşümedi."', '"One winter the heating broke down. The boys pushed their beds together, piled up the blankets and told jokes until morning. Nobody was cold."'],
-    ['"Benim çocuklarım büyüdü, gitti; doktor oldu, mühendis oldu, öğretmen oldu. Bayramda hâlâ gelip elimi öperler. Sen de gelirsin, biliyorum."', '"My boys grew up and left: doctors, engineers, teachers. They still come at the holidays to kiss my hand. You will too, I know."'],
-    ['"Mezuniyet günü bütün devre şu kapının önünde marşı söyledi. Ben de süpürgeye yaslanıp ağladım, kimseye söyleme."', '"On graduation day the whole year sang the anthem in front of that door. I leaned on my broom and cried. Don\'t tell anyone."'],
+  const times: Array<[string, string, string, string]> = [
+    ['"Ben buraya geldiğimde bu ağaçlar senin boyundaydı. Şimdi bak." Çınara uzun uzun baktı.', '"When I came here these trees were your height. Look at them now." He gazed up at the plane tree for a long while.',
+      '"Ben buraya geldiğimde bu ağaçlar senin boyundaydı. Şimdi bak." Çınara uzun uzun baktı.', '"When I came here these trees were your height. Look at them now." She gazed up at the plane tree for a long while.'],
+    ['"Bir kış kaloriferler bozulmuştu. Koğuştakiler yatakları yan yana çekip yorganları birleştirdi, sabaha kadar fıkra anlattılar. Kimse üşümedi."', '"One winter the heating broke down. The boys pushed their beds together, piled up the blankets and told jokes until morning. Nobody was cold."',
+      '"Bir kış kaloriferler bozulmuştu. Kızlar yatakları yan yana çekip yorganları birleştirdi, sabaha kadar şarkı söylediler. Kimse üşümedi."', '"One winter the heating broke down. The girls pushed their beds together, piled up the blankets and sang until morning. Nobody was cold."'],
+    ['"Benim çocuklarım büyüdü, gitti; doktor oldu, mühendis oldu, öğretmen oldu. Bayramda hâlâ gelip elimi öperler. Sen de gelirsin, biliyorum."', '"My boys grew up and left: doctors, engineers, teachers. They still come at the holidays to kiss my hand. You will too, I know."',
+      '"Benim kızlarım büyüdü, gitti; doktor oldu, mühendis oldu, öğretmen oldu. Bayramda hâlâ gelip elimi öperler. Sen de gelirsin, biliyorum."', '"My girls grew up and left: doctors, engineers, teachers. They still come at the holidays to kiss my hand. You will too, I know."'],
+    ['"Mezuniyet günü bütün devre şu kapının önünde marşı söyledi. Ben de süpürgeye yaslanıp ağladım, kimseye söyleme."', '"On graduation day the whole year sang the anthem in front of that door. I leaned on my broom and cried. Don\'t tell anyone."',
+      '"Mezuniyet günü bütün devre şu kapının önünde marşı söyledi. Ben de süpürgeye yaslanıp ağladım, kimseye söyleme."', '"On graduation day the whole year sang the anthem in front of that door. I leaned on my broom and cried. Don\'t tell anyone."'],
   ];
   return gate([
     {
-      id: 'sweep', label: T('🧹 Süpürmesine yardım et', '🧹 Help him sweep'), hint: T('15 dk · +8 güven · günde bir', '15 min · +8 trust · once a day'),
+      id: 'sweep', label: careSay('🧹 Süpürmesine yardım et', '🧹 Help him sweep', '🧹 Süpürmesine yardım et', '🧹 Help her sweep'), hint: T('15 dk · +8 güven · günde bir', '15 min · +8 trust · once a day'),
       locked: once('sweep'),
       run: async () => {
         mark('sweep'); nudge(ctx, { warmth: -1, rules: -1 }); ctx.advance(15); ctx.befriend(CEMIL, 8); ctx.gain({ energy: -4, xp: 5 });
-        await say('"Köşelere de bak, köşelere! Hah, şöyle. Aferin evlat."', '"Get the corners too, the corners! That\'s it. Good lad."');
+        await say(careSay('"Köşelere de bak, köşelere! Hah, şöyle. Aferin evlat."', '"Get the corners too, the corners! That\'s it. Good lad."', '"Köşelere de bak, köşelere! Hah, şöyle. Aferin kızım."', '"Get the corners too, the corners! That\'s it. Good girl."'));
       },
     },
     {
@@ -2820,11 +2828,14 @@ function cemilActions(ctx: GameCtx): ActionView[] {
           ctx.befriend(CEMIL, 6);
           if (first) ctx.ch.respect += 10;
           ctx.gain({ mood: 10, xp: first ? 40 : 10, attrs: { knowledge: 1 } });
-          await say(first ? '"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Kerem\'den sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık' : '"Yine mi? Sen bu işi öğrendin evlat."',
-            first ? '"Checkmate? That\'s checkmate!" He stared at the board for a long time, then laughed. "You\'re the first to beat me since Kerem. Rematch tomorrow!" +10 respect' : '"Again? You\'ve got the hang of this, lad."');
+          await say(first
+            ? careSay('"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Kerem\'den sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık', '"Checkmate? That\'s checkmate!" He stared at the board for a long time, then laughed. "You\'re the first to beat me since Kerem. Rematch tomorrow!" +10 respect',
+              '"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Selin\'den sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık', '"Checkmate? That\'s checkmate!" She stared at the board for a long time, then laughed. "You\'re the first to beat me since Selin. Rematch tomorrow!" +10 respect')
+            : careSay('"Yine mi? Sen bu işi öğrendin evlat."', '"Again? You\'ve got the hang of this, lad."', '"Yine mi? Sen bu işi öğrendin kızım."', '"Again? You\'ve got the hang of this, dear."'));
         } else {
           ctx.befriend(CEMIL, 3); ctx.gain({ attrs: { knowledge: 1 } });
-          await say('"Şah… ve mat." Taşları yavaşça topladı. "Atını çok erken oynuyorsun. Yarın yine gel."', '"Check… and mate." He gathered the pieces slowly. "You bring your knight out too early. Come again tomorrow."');
+          await say(careSay('"Şah… ve mat." Taşları yavaşça topladı. "Atını çok erken oynuyorsun. Yarın yine gel."', '"Check… and mate." He gathered the pieces slowly. "You bring your knight out too early. Come again tomorrow."',
+            '"Şah… ve mat." Taşları yavaşça topladı. "Atını çok erken oynuyorsun güzelim. Yarın yine gel."', '"Check… and mate." She gathered the pieces slowly. "You bring your knight out too early, dear. Come again tomorrow."'));
         }
       },
     },
@@ -2833,8 +2844,8 @@ function cemilActions(ctx: GameCtx): ActionView[] {
       locked: once('oldtimes'),
       run: async () => {
         mark('oldtimes'); nudge(ctx, { loyalty: 2, heart: 1 }); ctx.advance(15); ctx.befriend(CEMIL, 4); ctx.gain({ mood: 6 });
-        const [tr, en] = times[ctx.clock.day % times.length];
-        await say(tr, en);
+        const [btr, ben, gtr, gen] = times[ctx.clock.day % times.length];
+        await say(careSay(btr, ben, gtr, gen));
       },
     },
   ], f, 'adult');
@@ -2843,6 +2854,7 @@ function cemilActions(ctx: GameCtx): ActionView[] {
 export function cemilPanel(ctx: GameCtx): PanelView {
   const st = ctx.st;
   const c = st.cemil;
+  const name = caretakerName();
   const actions: ActionView[] = [];
   const tooOld = st.year > PEE_LAST_YEAR;
   if (!tooOld && (c.pee === 'none' || (c.pee === 'rewarded' && c.peeYear < st.year))) {
@@ -2850,36 +2862,43 @@ export function cemilPanel(ctx: GameCtx): PanelView {
       id: 'pee', label: T('Görev: Çişini tut!', 'Task: hold your pee!'), hint: T('Gece sabaha kadar dayan · 4.–5. sınıf, yılda bir', 'Last the night until morning · grades 4–5, once a year'),
       run: async () => {
         c.pee = 'assigned'; c.peeYear = st.year; c.peeFails = 0;
-        await ctx.panel.message('Cemil Emmi', T(
+        await ctx.panel.message(name, careSay(
           '"Bak evlat, yatmadan önce o koca bardak suyu içtin, gördüm. Bu gece çişin gelecek ama yataktan kalkıp tuvalete gitmek yok, belletmen yakalar! Sabaha kadar tutacaksın. Başaramazsan ertesi gece yine deneyeceksin, ta ki tutana kadar. Sonra gel, anlat."',
           '"Listen, kid. I saw you drink that big glass of water before bed. Tonight you\'ll need to pee, but no getting up, the belletmen will catch you! Hold it until morning. If you don\'t make it, you try again the next night, and the next, until you do. Then come and tell me."',
+          '"Bak kızım, yatmadan önce o koca bardak suyu içtin, gördüm. Bu gece çişin gelecek ama yataktan kalkıp tuvalete gitmek yok, belletmen yakalar! Sabaha kadar tutacaksın. Başaramazsan ertesi gece yine deneyeceksin, ta ki tutana kadar. Sonra gel, bana anlat."',
+          '"Listen, dear. I saw you drink that big glass of water before bed. Tonight you\'ll need to pee, but no getting up, the belletmen will catch you! Hold it until morning. If you don\'t make it, you try again the next night, and the next, until you do. Then come and tell me."',
         ));
       },
     });
   }
   if (c.pee === 'held') {
     actions.push({
-      id: 'report', label: T('Gece tuttuğunu anlat', 'Tell him you held it'), hint: T('Ödül', 'Reward'),
+      id: 'report', label: careSay('Gece tuttuğunu anlat', 'Tell him you held it', 'Gece tuttuğunu anlat', 'Tell her you held it'), hint: T('Ödül', 'Reward'),
       run: async () => {
         c.pee = 'rewarded';
         ctx.gain({ xp: 30, mood: 10, money: 10 });
         pocket(ctx, 'seker');
-        await ctx.panel.message('Cemil Emmi', T('"Aferin aslanım! Al bakalım, bu şekerler senin. Dedikodular da yakında unutulur. Yakında sana yeni bir görevim olacak."', '"Well done, champ! Here, these sweets are yours. The gossip will die down soon. I\'ll have a new task for you before long."'));
+        await ctx.panel.message(name, careSay('"Aferin aslanım! Al bakalım, bu şekerler senin. Dedikodular da yakında unutulur. Yakında sana yeni bir görevim olacak."', '"Well done, champ! Here, these sweets are yours. The gossip will die down soon. I\'ll have a new task for you before long."',
+          '"Aferin benim güzel kızım! Al bakalım, bu şekerler senin. Dedikodular da yakında unutulur. Yakında sana yeni bir görevim olacak."', '"Well done, my lovely girl! Here, these sweets are yours. The gossip will die down soon. I\'ll have a new task for you before long."'));
       },
     });
   }
   actions.push(...cemilActions(ctx));
   const notes: Record<string, string> = {
-    none: tooOld ? T('"Sen artık büyüdün evlat. Yeni görevler yakında."', '"You\'re a big kid now. New tasks soon."') : T('Yaşlı hademe Cemil Emmi, elinde süpürgesiyle seni süzüyor. "Gel bakalım, sana bir görevim var."', 'Old caretaker Cemil Emmi eyes you, broom in hand. "Come here, I have a task for you."'),
+    none: tooOld ? careSay('"Sen artık büyüdün evlat. Yeni görevler yakında."', '"You\'re a big kid now. New tasks soon."', '"Sen artık büyüdün kızım. Yeni görevler yakında."', '"You\'re a big girl now. New tasks soon."')
+      : careSay('Yaşlı hademe Cemil Emmi, elinde süpürgesiyle seni süzüyor. "Gel bakalım, sana bir görevim var."', 'Old caretaker Cemil Emmi eyes you, broom in hand. "Come here, I have a task for you."',
+        'Kız Yurdu\'nun hademesi Cici Anne, elinde süpürgesiyle sana gülümsüyor. "Gel bakalım güzelim, sana bir görevim var."', 'Cici Anne, the girls\' dorm caretaker, smiles at you, broom in hand. "Come here, dear, I have a task for you."'),
     assigned: c.peeFails > 0
-      ? T(`"Olmadı ha? (${c.peeFails} gece) Üzülme evlat, bu gece yine dene. Ama çabuk ol, koğuşta laf yayılıyor…"`, `"Didn't make it, eh? (${c.peeFails} nights) Chin up, try again tonight. But hurry, the dorm is starting to talk…"`)
+      ? careSay(`"Olmadı ha? (${c.peeFails} gece) Üzülme evlat, bu gece yine dene. Ama çabuk ol, koğuşta laf yayılıyor…"`, `"Didn't make it, eh? (${c.peeFails} nights) Chin up, try again tonight. But hurry, the dorm is starting to talk…"`,
+        `"Olmadı ha? (${c.peeFails} gece) Üzülme kızım, bu gece yine dene. Ama çabuk ol, koğuşta laf yayılıyor…"`, `"Didn't make it, eh? (${c.peeFails} nights) Chin up, dear, try again tonight. But hurry, the dorm is starting to talk…"`)
       : T('"Bu gece çişini tutacaksın, unutma! Yatağa erken gir."', '"Tonight you hold your pee, remember! Get to bed early."'),
     held: T('"Ooo, yüzünden belli, başardın galiba!"', '"Oho, I can see it on your face, you did it!"'),
     rewarded: T('"Yeni görevler yolda. Şimdilik dersine çalış."', '"New tasks are on the way. Study for now."'),
   };
+  const trust = trustLine(Math.round(st.friends[CEMIL] ?? 0));
   return {
-    title: 'Cemil Emmi', sub: T(`Erkek Yurdu · hademe · ${trustLine(Math.round(st.friends[CEMIL] ?? 0))}`, `Boys' dorm · caretaker · ${trustLine(Math.round(st.friends[CEMIL] ?? 0))}`), status: status(ctx),
-    rooms: [{ id: 'cemil', name: 'Cemil Emmi', note: notes[c.pee], actions }],
+    title: name, sub: careSay(`Erkek Yurdu · hademe · ${trust}`, `Boys' dorm · caretaker · ${trust}`, `Kız Yurdu · hademe · ${trust}`, `Girls' dorm · caretaker · ${trust}`), status: status(ctx),
+    rooms: [{ id: 'cemil', name, note: notes[c.pee], actions }],
   };
 }
 

@@ -1,4 +1,5 @@
 // What's in your locker: the clothes you can change into, and the snacks you can put away for later.
+import { byDorm } from './caretaker';
 import type { Text } from '../i18n';
 import type { CharacterLook } from '../art/textures';
 import type { PlayerState } from '../game/state';
@@ -68,7 +69,7 @@ export const SNACKS: Snack[] = [
   { id: 'meyvesuyu', name: { tr: 'Meyve suyu', en: 'Fruit juice' }, hunger: 6, mood: 4 },
   { id: 'ayran', name: { tr: 'Ayran', en: 'Ayran' }, hunger: 8, mood: 3 },
   { id: 'kurabiye', name: { tr: 'Ev kurabiyesi', en: 'Homemade cookies' }, hunger: 15, mood: 10 },
-  { id: 'seker', name: { tr: 'Cemil Emmi\'nin şekeri', en: "Cemil Emmi's sweets" }, hunger: 4, mood: 6 },
+  { id: 'seker', get name() { return byDorm({ tr: 'Cemil Emmi\'nin şekeri', en: "Cemil Emmi's sweets" }, { tr: 'Cici Anne\'nin şekeri', en: "Cici Anne's sweets" }); }, hunger: 4, mood: 6 },
 ];
 export const snackById = (id: string) => SNACKS.find((s) => s.id === id);
 /** how much fits in your pockets and in your locker */

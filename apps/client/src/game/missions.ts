@@ -1,5 +1,6 @@
 // Year 1 missions (GDD §9). Main missions form a chain: each one is locked until its requirements are done,
 // and finishing it unlocks the next part of school life.
+import { byDorm, caretakerDorm } from '../content/caretaker';
 import type { Text } from '../i18n';
 import { NPCS } from '../content/npcs';
 import { LOCATIONS } from '../content/campus';
@@ -197,15 +198,21 @@ export const MISSIONS: Mission[] = [
   },
   {
     id: 'cemil_cis', kind: 'challenge',
-    title: { tr: 'Cemil Emmi\'nin Görevi: Çişini Tut', en: "Cemil Emmi's Task: Hold Your Pee" },
-    desc: { tr: 'Erkek Yurdu\'nun hademesi Cemil Emmi\'nin ilk görevi. Bir gece yataktan kalkmadan sabaha kadar dayan. Başaramazsan her gece yeniden denersin; ne kadar çok başarısız olursan o kadar çok dalga geçilir ve saygınlığın düşer.', en: "The first task from Cemil Emmi, the boys' dorm caretaker. Last one night until morning without getting out of bed. Fail and you try again every night; the more you fail, the more you get teased and the more respect you lose." },
+    // (the girls do it for Cici Anne, the girls' dorm caretaker: the texts follow your dorm)
+    get title() { return byDorm({ tr: 'Cemil Emmi\'nin Görevi: Çişini Tut', en: "Cemil Emmi's Task: Hold Your Pee" }, { tr: 'Cici Anne\'nin Görevi: Çişini Tut', en: "Cici Anne's Task: Hold Your Pee" }); },
+    get desc() {
+      return byDorm(
+        { tr: 'Erkek Yurdu\'nun hademesi Cemil Emmi\'nin ilk görevi. Bir gece yataktan kalkmadan sabaha kadar dayan. Başaramazsan her gece yeniden denersin; ne kadar çok başarısız olursan o kadar çok dalga geçilir ve saygınlığın düşer.', en: "The first task from Cemil Emmi, the boys' dorm caretaker. Last one night until morning without getting out of bed. Fail and you try again every night; the more you fail, the more you get teased and the more respect you lose." },
+        { tr: 'Kız Yurdu\'nun hademesi Cici Anne\'nin ilk görevi. Bir gece yataktan kalkmadan sabaha kadar dayan. Başaramazsan her gece yeniden denersin; ne kadar çok başarısız olursan o kadar çok dalga geçilir ve saygınlığın düşer.', en: "The first task from Cici Anne, the girls' dorm caretaker. Last one night until morning without getting out of bed. Fail and you try again every night; the more you fail, the more you get teased and the more respect you lose." },
+      );
+    },
     requires: ['kayit'],
     objectives: [
-      { id: 'meet', text: { tr: 'Erkek Yurdu önünde Cemil Emmi ile konuş (08:00–18:00)', en: "Talk to Cemil Emmi outside the boys' dorm (08:00–18:00)" }, done: (c) => c.st.cemil.pee !== 'none', targets: at('erkek_yurdu') },
+      { id: 'meet', get text() { return byDorm({ tr: 'Erkek Yurdu önünde Cemil Emmi ile konuş (08:00–18:00)', en: "Talk to Cemil Emmi outside the boys' dorm (08:00–18:00)" }, { tr: 'Kız Yurdu önünde Cici Anne ile konuş (08:00–18:00)', en: "Talk to Cici Anne outside the girls' dorm (08:00–18:00)" }); }, done: (c) => c.st.cemil.pee !== 'none', targets: () => [caretakerDorm()] },
       { id: 'hold', text: { tr: 'Yurdunda uyu ve gece sabaha kadar tut', en: 'Sleep in your dorm and hold it until morning' }, done: (c) => c.st.cemil.pee === 'held' || c.st.cemil.pee === 'rewarded', targets: ownDorm },
-      { id: 'report', text: { tr: 'Cemil Emmi\'ye anlat', en: 'Tell Cemil Emmi' }, done: (c) => c.st.cemil.pee === 'rewarded', targets: at('erkek_yurdu') },
+      { id: 'report', get text() { return byDorm({ tr: 'Cemil Emmi\'ye anlat', en: 'Tell Cemil Emmi' }, { tr: 'Cici Anne\'ye anlat', en: 'Tell Cici Anne' }); }, done: (c) => c.st.cemil.pee === 'rewarded', targets: () => [caretakerDorm()] },
     ],
-    reward: { xp: 50, text: { tr: 'Cemil Emmi\'nin şekerleri · yeni görevler yolda', en: "Cemil Emmi's sweets · more tasks to come" } },
+    reward: { xp: 50, get text() { return byDorm({ tr: 'Cemil Emmi\'nin şekerleri · yeni görevler yolda', en: "Cemil Emmi's sweets · more tasks to come" }, { tr: 'Cici Anne\'nin şekerleri · yeni görevler yolda', en: "Cici Anne's sweets · more tasks to come" }); } },
   },
   {
     id: 'basket_maci', kind: 'challenge',
