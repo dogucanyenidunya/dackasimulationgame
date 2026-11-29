@@ -1,11 +1,13 @@
 // Your classroom in the Eğitim Binası (walkable). Placed in the world to the right of the dorm room.
-import { ROOM_OX, ROOM_W, RT } from './dormroom';
+import { ROOM_OX, RT } from './dormroom';
 import type { SubjectId } from '../game/state';
 import type { CharacterLook } from '../art/textures';
 
 export const CLASS_W = 18;
 export const CLASS_H = 13;
-export const CLASS_OX = ROOM_OX + ROOM_W + 80;
+// (fixed where it has always been, 34 + 80 tiles past the dorm's start: saved positions in the classroom and the dining
+// hall count from here, so the dorm growing wider mustn't move it)
+export const CLASS_OX = ROOM_OX + 34 + 80;
 
 export const CLASS_DESKS: Array<[number, number]> = [];
 for (const y of [5, 7, 9]) for (const x of [3, 5, 7, 10, 12, 14]) CLASS_DESKS.push([x, y]);

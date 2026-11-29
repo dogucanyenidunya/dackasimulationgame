@@ -74,6 +74,8 @@ export interface GameCtx {
   dress(): void;
   /** sit and let the time go by, quickly, until this minute of the day (nothing gained) */
   killTime(until: number): void;
+  /** study on your own at your desk until this minute of the day (or until you stop); `done` gets the minutes studied */
+  studyTime(until: number, done: (minutes: number) => void): void;
   /** back inside the Eğitim Binası, in your classroom (after PE) */
   toClass(): void;
   /** a line in today's diary */
@@ -1068,6 +1070,24 @@ export function deskPanel(ctx: GameCtx): PanelView {
           },
         },
         ...(phase === 'etut' ? [{
+          id: 'selfstudy', label: T('📚 Ders çalış', '📚 Study'),
+          hint: T(`Kendi kendine çalışırsın, etüt bitene kadar (${PLAZA_START - ctx.clock.minutes} dk) ya da sen bırakana kadar · her 30 dk +1 Bilgi · XP · biraz yorar`, `You study on your own until study time ends (${PLAZA_START - ctx.clock.minutes} min) or you stop · +1 Knowledge every 30 min · XP · a little tiring`),
+          locked: sickLock(ctx),
+          run: () => {
+            nudge(ctx, { rules: -1, ambition: 1 });
+            ctx.panel.close();
+            ctx.studyTime(PLAZA_START, (min) => {
+              if (min < 5) return;
+              const know = Math.floor(min / 30) + (hasSecret(st, 'odak') && min >= 30 ? 1 : 0);
+              ctx.gain({ xp: Math.round(min / 3), energy: -Math.round(min / 10), mood: -Math.floor(min / 30), attrs: know ? { knowledge: know } : undefined });
+              if (min >= 15) focusTick(ctx, 'study');
+              ctx.log({ kind: 'act', a: 'study' });
+              ctx.toast(know
+                ? T(`📚 ${min} dk ders çalıştın: +${know} Bilgi.`, `📚 You studied for ${min} min: +${know} Knowledge.`)
+                : T(`📚 ${min} dk ders çalıştın.`, `📚 You studied for ${min} min.`), 'good');
+            });
+          },
+        } as ActionView, {
           id: 'idle', label: T('⏳ Vakit öldür', '⏳ Kill time'),
           hint: T(`Kalemini çevir, tavana bak: etüt bitene kadar zaman hızla geçer (${PLAZA_START - ctx.clock.minutes} dk) · hiçbir faydası yok`, `Twirl your pencil, stare at the ceiling: time flies until study ends (${PLAZA_START - ctx.clock.minutes} min) · no benefit at all`),
           run: () => { nudge(ctx, { ambition: -1 }); ctx.panel.close(); ctx.killTime(PLAZA_START); },

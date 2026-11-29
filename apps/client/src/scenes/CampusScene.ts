@@ -47,7 +47,7 @@ import type { NetUser } from '../main';
 import { Panel, type ActionView } from '../ui/panel';
 import { attendLesson, lessonNow, pePanel, bedPanel, buildingPanel, cemilPanel, courtPanel, deskPanel, dormBestFriend, exitPanel, lockerPanel, mateLockerPanel, matePanel, npcPanel, phonePanel, playMatch, tvPanel, type GameCtx, type Gain } from '../game/buildings';
 import {
-  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, EXIT, PHONE_SPOT, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
+  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, EXIT, PHONE_QUEUE, PHONE_SPOT, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
 } from '../content/dormroom';
 import { CLASS_EXIT, CLASS_H, CLASS_OX, CLASS_SPAWN, CLASS_W, TEACHERS, TEACHER_ROUTE, buildClassroom } from '../content/classroom';
 import { araOgun, currentMeal, eatMeal, egitim, gatePanel, timEventNow, trayLock, washHands, yemekhane, yemekhaneClosed } from '../game/buildings';
@@ -95,6 +95,9 @@ const DEVRE_SIZE = new Map<number, number>();
 for (const n of NPCS) DEVRE_SIZE.set(n.grade ?? 4, (DEVRE_SIZE.get(n.grade ?? 4) ?? 0) + 1);
 /** how much of a classmate shows above a study table when they sit on its far side */
 const DESK_CROP = 0.72;
+/** on the sofa only the top of them shows above the cushion */
+const SOFA_CROP = 0.8;
+const pick = <V,>(a: V[]): V => a[Math.floor(Math.random() * a.length)];
 /** in bed only the head and the top of the shoulders show above the blanket */
 const BED_CROP = 0.42;
 /** where a sleeper stands in a bed tile (tile rows): seen from above, head on the pillow at the top */
@@ -252,7 +255,8 @@ export class CampusScene extends Phaser.Scene {
   private courtAt: Rect | null = null;
   /** time running fast while you stay put: asleep (the night goes by in about 20 seconds; night challenges can
    *  interrupt it), killing time at your desk, or eating at the table */
-  private sleepRun: { kind: 'sleep' | 'idle' | 'eat' | 'busy' | 'home'; label?: string; msPerMin: number; acc: number; left: number; total: number; busy: boolean; events: Array<{ at: number; done: boolean; run: () => Promise<void> }>; onDone?: () => void } | null = null;
+  private studyIcon?: Phaser.GameObjects.Text;
+  private sleepRun: { kind: 'sleep' | 'idle' | 'study' | 'eat' | 'busy' | 'home'; label?: string; msPerMin: number; acc: number; left: number; total: number; busy: boolean; events: Array<{ at: number; done: boolean; run: () => Promise<void> }>; onDone?: () => void } | null = null;
   private zzz: Phaser.GameObjects.Text[] = [];
   /** your bed, study chair and classroom desk (online they're whichever were free when you came on) */
   private spots: Spots = CLASSIC;
@@ -1842,9 +1846,24 @@ export class CampusScene extends Phaser.Scene {
     const early = c.minutes < 9 * 60; // still in the dorm in the morning = not up yet
     const beds = NPC_BEDS;
     const step = (Math.min(delta, 100) / 1000) * 75 * (this.fast ? 3 : 1);
+    // of an evening some stay in: a seat on the sofa in front of the TV, a place in the payphone queue (first come first)
+    const spots = new Map<Phaser.Physics.Arcade.Sprite, { kind: 'tv' | 'phone'; k: number }>();
+    if (phase === 'plaza' && !this.rushOn()) {
+      const rc = this.routineClock();
+      let tv = 0, ph = 0;
+      for (const sp of this.roomMates) {
+        const def = sp.getData('def') as NpcDef;
+        if (this.whereIs(def) !== 'dorm') continue;
+        const a = activityOf(def, rc);
+        if (a.spot === 'tv' && tv <= SOFA_X[1] - SOFA_X[0]) spots.set(sp, { kind: 'tv', k: tv++ });
+        else if (a.spot === 'phone' && ph < PHONE_QUEUE.length) spots.set(sp, { kind: 'phone', k: ph++ });
+      }
+    }
     this.roomMates.forEach((sp, i) => {
       const def = sp.getData('def') as NpcDef;
       const home = this.whereIs(def) === 'dorm';
+      // (up off the sofa: the whole of them again)
+      if (!spots.has(sp) && sp.getData('crop') === 'sofa') { sp.setCrop(); sp.setData('crop', undefined); }
       if (!sp.getData('desk')) sp.setData('desk', [sp.x, sp.y]);
       const wake = wakeTime(def, c.day);
       const tex = (pj: boolean) => { const key = pj ? `npc-${def.id}-pj` : `npc-${def.id}`; if (sp.texture.key !== key) sp.setTexture(key, 0); };
@@ -1880,6 +1899,37 @@ export class CampusScene extends Phaser.Scene {
         if (!sp.getData('inBed')) tuckIn(sp, (ROOM_OX + b[0] + 0.5) * TILE, (b[1] + BED_Y) * TILE);
         sp.setDepth((b[1] + 1) * TILE + 4);
         sp.setVisible(this.room === 'dorm'); sp.body!.enable = false;
+        return;
+      }
+      const evening = spots.get(sp);
+      if (evening) {
+        getUp(sp);
+        tex(false);
+        sp.body!.enable = false;
+        sp.setVisible(this.room === 'dorm');
+        if (evening.kind === 'tv') {
+          // on the sofa, facing the TV: only what shows above the cushion
+          const x = (ROOM_OX + SOFA_X[0] + evening.k + 0.5) * TILE, y = (SOFA_Y + 0.62) * TILE;
+          if (sp.x !== x || sp.y !== y) sp.setAngle(0).setPosition(x, y);
+          if (!sp.isCropped || sp.getData('crop') !== 'sofa') { sp.setCrop(0, 0, sp.frame.realWidth, sp.frame.realHeight * SOFA_CROP); sp.setData('crop', 'sofa'); }
+          sp.setDepth((SOFA_Y + 1) * TILE + 2);
+          // now and then a laugh, or a look at the one next to them
+          const t = Math.floor(time / 900 + i * 3) % 9;
+          sp.setFrame(t === 4 ? (evening.k % 2 ? 3 : 6) : 0);
+          if (this.room === 'dorm' && Math.random() < 0.0008) this.bubbleAbove(sp, pick([L({ tr: 'Ha ha ha!', en: 'Ha ha ha!' }), L({ tr: 'Kanalı değiştirme!', en: "Don't change the channel!" }), L({ tr: 'Şşş, en güzel yeri!', en: "Shh, it's the best bit!" }), '📺']));
+        } else {
+          // in the payphone queue: the first one is on the phone, the rest wait their turn
+          const [qx, qy] = PHONE_QUEUE[evening.k];
+          const x = (ROOM_OX + qx) * TILE, y = qy * TILE;
+          if (sp.x !== x || sp.y !== y) sp.setAngle(0).setPosition(x, y);
+          if (sp.isCropped) { sp.setCrop(); sp.setData('crop', undefined); }
+          sp.setDepth(y + 16);
+          const fidget = Math.floor(time / 1100 + i * 2) % 7;
+          sp.setFrame(evening.k === 0 ? 9 + (Math.floor(time / 600) % 4 === 0 ? 1 : 0) : fidget === 3 ? 3 : fidget === 5 ? 6 : 9);
+          if (this.room === 'dorm' && Math.random() < 0.0008) this.bubbleAbove(sp, evening.k === 0
+            ? pick([L({ tr: 'Alo anne? Evet, iyiyim…', en: "Hello, Mum? Yes, I'm fine…" }), L({ tr: 'Kontörüm bitiyor!', en: 'My units are running out!' }), '☎️'])
+            : pick([L({ tr: 'Çabuk ol ya!', en: 'Hurry up!' }), L({ tr: 'Sıra bende mi?', en: 'Is it my turn?' }), L({ tr: 'Kaç kontörün kaldı?', en: 'How many units have you got left?' })]));
+        }
         return;
       }
       const [dx, dy] = sp.getData('desk') as [number, number];
@@ -3240,6 +3290,7 @@ export class CampusScene extends Phaser.Scene {
       rush: () => this.rushOn(),
       dress: () => this.dress(),
       killTime: (until) => this.killTime(until),
+      studyTime: (until, done) => this.studyTime(until, done),
       toClass: () => this.backToClass(),
       log: (e) => this.log(e),
       watchMatch: () => void this.watchMatch(),
@@ -3423,6 +3474,30 @@ export class CampusScene extends Phaser.Scene {
     this.player.anims.stop();
     if (this.room === 'dorm') { this.player.setPosition((ROOM_OX + this.spots.desk[0] + 0.5) * TILE, (this.spots.desk[1] + 1.35) * TILE); this.dir = 3; }
     this.sleepRun = { kind: 'idle', msPerMin: Math.min(90, 8000 / left), acc: 0, left, total: left, busy: false, events: [] };
+  }
+
+  /** like killTime, but at your books: the clock runs fast until `until` and `done` gets the minutes you studied
+   *  (stopping early still counts what you did); a 📚 floats over your head meanwhile */
+  private studyTime(until: number, done: (minutes: number) => void) {
+    const left = until - this.save.clock.minutes;
+    if (left <= 0 || this.sleepRun) return;
+    this.sleeping = true;
+    this.player.setVelocity(0, 0);
+    this.player.anims.stop();
+    if (this.room === 'dorm') { this.player.setPosition((ROOM_OX + this.spots.desk[0] + 0.5) * TILE, (this.spots.desk[1] + 1.35) * TILE); this.dir = 3; this.player.setFrame(9); }
+    const run: NonNullable<CampusScene['sleepRun']> = { kind: 'study', msPerMin: Math.min(90, 8000 / left), acc: 0, left, total: left, busy: false, events: [] };
+    run.onDone = () => done(run.total - run.left);
+    this.sleepRun = run;
+  }
+
+  /** the 📚 over your head while you study on your own */
+  private updateStudyIcon(time: number) {
+    const on = this.sleepRun?.kind === 'study';
+    if (!on) { this.studyIcon?.setVisible(false); return; }
+    if (!this.studyIcon) this.studyIcon = this.add.text(0, 0, '📚', { fontSize: '16px' }).setOrigin(0.5, 1).setDepth(96_000);
+    // (beside the head, clear of the desk's name tag above it)
+    const bob = Math.sin(time / 300) * 1.5;
+    this.studyIcon.setVisible(true).setPosition(this.player.x + 14, this.player.y - this.player.displayHeight * 0.55 + bob);
   }
 
   /** a note for today's diary (the same thing twice in a row is noted once) */
@@ -4882,6 +4957,7 @@ export class CampusScene extends Phaser.Scene {
     // online every action takes its time on the shared campus clock: you wait it out here, or cut it short (what you did still counts)
     else if (s.kind === 'busy') this.hud.setBanner(`${s.label ?? L({ tr: '⏳ Meşgulsün', en: '⏳ Busy' })} · ${fmtTime(c.minutes)} → ${fmtTime((c.minutes + s.left) % (24 * 60))}`, { label: L({ tr: 'Erken bitir', en: 'Finish early' }), onClick: () => this.wakeUp(true) });
     else if (s.kind === 'home') this.hud.setBanner(L({ tr: `🏠 Evde hafta sonu… ${t('days').split(',')[weekdayOf(c.day)]} ${fmtTime(c.minutes)} · dönüş Pazar 17:40`, en: `🏠 Weekend at home… ${t('days').split(',')[weekdayOf(c.day)]} ${fmtTime(c.minutes)} · back Sunday 17:40` }), { label: L({ tr: 'Okula dön', en: 'Back to school' }), onClick: () => this.wakeUp(true) });
+    else if (s.kind === 'study') this.hud.setBanner(L({ tr: `📚 Ders çalışıyorsun… ${fmtTime(c.minutes)} · ${s.total - s.left} dk`, en: `📚 Studying… ${fmtTime(c.minutes)} · ${s.total - s.left} min` }), { label: L({ tr: 'Bırak', en: 'Stop' }), onClick: () => this.wakeUp(true) });
     else if (s.kind === 'idle') this.hud.setBanner(L({ tr: `⏳ Vakit öldürüyorsun… ${fmtTime(c.minutes)} · ${pct}%`, en: `⏳ Killing time… ${fmtTime(c.minutes)} · ${pct}%` }), { label: L({ tr: 'Bırak', en: 'Stop' }), onClick: () => this.wakeUp(true) });
     else this.hud.setBanner(L({ tr: `🍽 Yemek yiyorsun… ${s.left} dk`, en: `🍽 Eating… ${s.left} min` }));
     if (s.left <= 0) this.wakeUp(false);
@@ -4974,6 +5050,7 @@ export class CampusScene extends Phaser.Scene {
     // inactive: nothing pressed, clicked or touched for AFK_MS (the game stops until you're back)
     if (this.afkExempt()) this.lastActive = performance.now();
     else if (performance.now() - this.lastActive >= AFK_MS) { this.goAway(); return; }
+    this.updateStudyIcon(time);
     const k = this.keys;
     const blocked = this.blocked();
     let vx = 0, vy = 0;

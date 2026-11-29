@@ -11,7 +11,7 @@ import { ART_RES, rng } from './textures';
 type Ctx = CanvasRenderingContext2D;
 const R = ART_RES;
 
-const FLOORISH = new Set<number>([RT.FLOOR, RT.DESK, RT.RUG, RT.BED, RT.TV, RT.TABLE_L, RT.TABLE_R, RT.SCREEN, DT.COUNTER, DT.TABLE, DT.KANTIN]);
+const FLOORISH = new Set<number>([RT.FLOOR, RT.DESK, RT.RUG, RT.SOFA, RT.BED, RT.TV, RT.TABLE_L, RT.TABLE_R, RT.SCREEN, DT.COUNTER, DT.TABLE, DT.KANTIN]);
 const WALLISH = new Set<number>([RT.WALL, RT.WALL_BASE, RT.BOARD, RT.WINDOW, RT.DOOR, RT.LOCKER, RT.SHELF, DT.SINK]);
 
 function lin(c: Ctx, x0: number, y0: number, x1: number, y1: number, stops: Array<[number, string]>) {
@@ -272,6 +272,31 @@ function kantin(c: Ctx, o: number, y: number, seed: number) {
   c.fillStyle = '#5a3a20'; c.fillRect(o + 4, y + 22.5, 10, 3); // the till
 }
 
+/** one seat of the sofa in front of the TV (on the rug), its back to the north; `left`/`right`: an armrest on that end */
+function sofa(c: Ctx, o: number, y: number, left: boolean, right: boolean) {
+  rug(c, o, y);
+  const x0 = o + (left ? 1 : 0), x1 = o + (right ? 31 : 32);
+  softShadow(c, x0, y + 6, x1 - x0, 22, 0.28);
+  // the back
+  rr(c, x0, y + 3, x1 - x0, 11, 1.5, lin(c, 0, y + 3, 0, y + 14, [[0, '#5d7a5a'], [1, '#3e5a3c']]));
+  c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x0 + 1, y + 4, x1 - x0 - 2, 1.2);
+  // the cushion
+  const cx0 = o + (left ? 6 : 0.5), cx1 = o + (right ? 26 : 31.5);
+  rr(c, cx0, y + 12, cx1 - cx0, 13, 2, lin(c, 0, y + 12, 0, y + 25, [[0, '#6f8f6a'], [1, '#4b6a48']]));
+  c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(cx0, y + 23.5, cx1 - cx0, 1.5);
+  c.strokeStyle = 'rgba(0,0,0,0.15)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(cx0 + 1, y + 13.5); c.lineTo(cx1 - 1, y + 13.5); c.stroke();
+  // armrests
+  for (const [on, ax] of [[left, o + 1], [right, o + 26]] as const) {
+    if (!on) continue;
+    rr(c, ax, y + 8, 5, 18, 2, lin(c, ax, 0, ax + 5, 0, [[0, '#4e6c4b'], [1, '#3a5538']]));
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(ax + 1, y + 9, 3, 1);
+  }
+  // wooden feet
+  c.fillStyle = '#4a2e18';
+  if (left) c.fillRect(o + 2, y + 26, 2, 2);
+  if (right) c.fillRect(o + 28, y + 26, 2, 2);
+}
+
 function screen(c: Ctx, o: number, y: number) {
   for (let i = 0; i < 2; i++) {
     const py = y + i * 16, dx = i ? 3 : -3;
@@ -343,6 +368,7 @@ export function bakeRoom(scene: Phaser.Scene, key: string, data: number[][]): st
     else if (t === RT.TABLE_L) studyTable(c, o, py, true, seed(x, y));
     else if (t === RT.TABLE_R) studyTable(c, o, py, false, seed(x, y));
     else if (t === RT.SCREEN) screen(c, o, py);
+    else if (t === RT.SOFA) sofa(c, o, py, at(x - 1, y) !== RT.SOFA, at(x + 1, y) !== RT.SOFA);
     else if (t === DT.COUNTER) counter(c, o, py, seed(x, y));
     else if (t === DT.TABLE) diningTable(c, o, py, at(x - 1, y) !== DT.TABLE, at(x + 1, y) !== DT.TABLE, seed(x, y));
     else if (t === DT.KANTIN) kantin(c, o, py, seed(x, y));

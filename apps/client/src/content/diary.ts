@@ -75,6 +75,7 @@ const ACTS: Record<string, Pair> = {
   play: ['Arkadaşlarla oyun oynadık, zaman nasıl geçti anlamadım.', 'We played games and the time just flew.'],
   talk: ['Rehber öğretmenle konuştum; özlemek normalmiş.', 'I talked to the counselor. Apparently missing home is normal.'],
   view: ['Çatı terasından bütün kampüsü seyrettim.', 'I looked out over the whole campus from the roof terrace.'],
+  study: ['Etütte kendi kendime ders çalıştım; kafam doldu ama içim rahat.', 'At study time I studied on my own. My head is full, but I feel good about it.'],
   idle: ['Etütte hiçbir şey yapmadan oturdum; zaman geçmek bilmedi.', "At study time I just sat there doing nothing. The time wouldn't pass."],
   mandolin: ['Müzikte mandolin çaldık; parmaklarım hâlâ sızlıyor.', 'We played the mandolin in Music; my fingers still sting.'],
   enroll: ['Bir spor takımı için seçmelere girdim.', 'I tried out for a sports team.'],
