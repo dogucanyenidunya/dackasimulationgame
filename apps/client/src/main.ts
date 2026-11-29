@@ -228,6 +228,10 @@ async function titleScreen() {
       return;
     }
     if (act === 'continue' && existing) {
+      // not signed in on the multiplayer build: you'd play alone, on your own clock (and nobody would see you)
+      if (online && !net && !(await askConfirm(
+        L({ tr: 'Giriş yapmadın: tek başına oynayacaksın. Diğer oyuncuları göremezsin, saatin de kampüs saatinden ayrı akar. Çevrimiçi oynamak için önce e-postanla giriş yap (bağlantıyı bu tarayıcıda aç).', en: "You're not signed in: you'll play alone. You won't see the other players, and your clock runs apart from the campus. To play online, sign in with your email first (open the link in this browser)." }),
+        L({ tr: 'Yine de tek başına oyna', en: 'Play alone anyway' }), L({ tr: 'Vazgeç', en: 'Cancel' })))) return;
       el.remove();
       existing.lang = getLang();
       startGame(existing, net);

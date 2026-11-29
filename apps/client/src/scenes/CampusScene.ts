@@ -14,6 +14,7 @@ import { L, t, getLang, onLangChange } from '../i18n';
 import { Hud } from '../ui/hud';
 import { timetableCard } from '../ui/timetable';
 import { watchForNewVersion } from '../net/version';
+import { online as supabaseOn } from '../net/supabase';
 import { caretakerName, caretakerOf, caretakerTo, isCici, setCaretaker } from '../content/caretaker';
 import { LIBRARIAN_AT, LIB_DESK, LIB_EXIT, LIB_H, LIB_OX, LIB_SPAWN, LIB_W, READING_TABLES, STACKS, buildLibrary } from '../content/library';
 import { shareReportCard } from '../ui/reportShare';
@@ -666,6 +667,8 @@ export class CampusScene extends Phaser.Scene {
     this.updateTracker();
     this.updateMaps();
     if (this.net) void this.goOnline();
+    // the multiplayer build, but not signed in: you play alone (on your own clock), and the game says so
+    else if (supabaseOn) this.hud.showSolo(() => { this.persist(); window.location.reload(); });
     try { localStorage.removeItem('dacka.view'); } catch { /* private mode */ }
     // switching to another tab or app pauses the game quietly; it picks up again when you're back
     document.addEventListener('visibilitychange', () => {
@@ -5081,12 +5084,22 @@ export class CampusScene extends Phaser.Scene {
   /**
    * How many game minutes your clock is behind the campus clock, to be played through now.
    * The first time in a session, or after a long gap (a hidden tab), it jumps straight there instead.
-   * Ahead of the campus (it shouldn't happen), your clock simply waits for it.
+   * Ahead of the campus (it shouldn't happen), your clock is put straight back on it.
    */
   private worldLag(): number {
     const fresh = this.worldOffset === null;
     let lag = this.worldTarget() - absMinutes(this.save.clock);
     if (lag < -24 * 60) { this.worldOffset = null; lag = this.worldTarget() - absMinutes(this.save.clock); }
+    // ahead of the campus (something moved your clock on by itself): straight back to the campus time, so you never
+    // play ahead of everyone else (whatever you were doing simply has that much more time left)
+    if (lag < -5) {
+      const to = this.worldTarget(), c = this.save.clock;
+      const s = this.sleepRun;
+      if (s && !s.busy) s.left = Math.max(0, s.left - lag);
+      c.day = Math.floor(to / (24 * 60)); c.minutes = to - c.day * 24 * 60;
+      this.refreshClockAndNeeds();
+      return 0;
+    }
     if (fresh || lag > CATCH_UP_MAX) { this.jumpToWorld(fresh); return 0; }
     return Math.max(0, lag);
   }

@@ -299,6 +299,21 @@ export class Hud {
     this.chatOpen = false;
   }
 
+  /** a tag at the top while you play alone on the multiplayer build (not signed in): a click explains, and offers the way
+   *  back to the title screen to sign in */
+  showSolo(onSignIn: () => void) {
+    const b = this.root.querySelector('.hud-solo') as HTMLButtonElement;
+    const paint = () => { b.textContent = `🔌 ${L({ tr: 'Tek başına oynuyorsun', en: 'Playing alone' })}`; b.title = L({ tr: 'Giriş yapmadın: diğer oyuncuları göremezsin, saatin kampüsten ayrı.', en: "Not signed in: you can't see the other players, and your clock is apart from the campus." }); };
+    paint(); onLangChange(paint);
+    b.classList.remove('hidden');
+    b.onclick = () => this.showModal({
+      title: L({ tr: '🔌 Tek başına oynuyorsun', en: "🔌 You're playing alone" }),
+      body: L({ tr: 'Giriş yapmadığın için oyun tek kişilik çalışıyor: diğer oyuncuları göremezsin, onlar da seni göremez, saatin de kampüs saatinden ayrı akar (eylemler zamanı ileri sarar). Çevrimiçi oynamak için ana menüden e-postanla giriş yap ve gelen bağlantıyı bu tarayıcıda aç.', en: "You're not signed in, so the game runs single-player: you can't see the other players and they can't see you, and your clock runs apart from the campus (actions fast-forward time). To play online, sign in with your email from the title screen and open the link in this browser." }),
+      button: L({ tr: 'Ana menüye dön ve giriş yap', en: 'Back to the title screen to sign in' }),
+      onClose: onSignIn,
+    });
+  }
+
   /** the activity feed (online): what the other players are up to. At most five lines, each fading after a while; a
    *  friend's line is picked out; a click on a line marks where that player is. The header folds it away. */
   addFeedLine(name: string, icon: string, text: string, opts: { friend?: boolean; onClick?: () => void } = {}) {
@@ -394,6 +409,7 @@ export class Hud {
       </div>
       <div class="hud-countdown hidden"></div>
       <button type="button" class="hud-cam hidden"></button>
+      <button type="button" class="hud-solo hidden"></button>
       <div class="hud-toasts"></div>
       <div class="hud-prompt hidden"></div>
       <div class="hud-banner hidden"><span></span><button type="button" class="secondary"></button></div>
