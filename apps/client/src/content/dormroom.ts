@@ -35,6 +35,9 @@ export const SCREEN_Y: [number, number] = [2, 10];
  *  its beds come last so the first twelve keep their places) */
 export const BEDS: Array<[number, number]> = [];
 for (const bx of [20, 28, 36]) for (const y of [3, 6, 9]) for (const x of [bx, bx + 3]) BEDS.push([x, y]);
+/** the beds in a bay face each other across its aisle, feet to feet: the west column's pillows are on the west (−1),
+ *  the east column's on the east (1) */
+export const bedHead = (x: number): -1 | 1 => ((x - BEDS[0][0]) % 8 === 0 ? -1 : 1);
 export const MY_BED: [number, number] = [20, 3];
 export const MY_LOCKER: [number, number] = [20, 12];
 export const TV_SPOT: [number, number] = [2, 12];

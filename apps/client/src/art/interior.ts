@@ -4,7 +4,7 @@
 // The room's tile layer stays underneath, invisible, for collisions.
 import Phaser from 'phaser';
 import { TILE } from '../content/campus';
-import { RT } from '../content/dormroom';
+import { RT, bedHead } from '../content/dormroom';
 import { DT } from '../content/dining';
 import { ART_RES, rng } from './textures';
 
@@ -152,7 +152,16 @@ function rug(c: Ctx, o: number, y: number) {
 }
 
 const BLANKETS = ['#22365c', '#6e1f2d', '#2f6b4a', '#4a4f8a', '#7a5a2a', '#355a7a'];
-function bed(c: Ctx, o: number, y: number, seed: number) {
+/** a bed lying east–west, its pillow on the `head` side (−1 west, 1 east): the bed drawn head-up, turned a quarter */
+function bed(c: Ctx, o: number, y: number, seed: number, head: -1 | 1) {
+  c.save();
+  // (a quarter turn clockwise puts the top on the east)
+  c.translate(o + 16, y + 16); c.rotate(head * Math.PI / 2); c.translate(-(o + 16), -(y + 16));
+  bedUpright(c, o, y, seed);
+  c.restore();
+}
+
+function bedUpright(c: Ctx, o: number, y: number, seed: number) {
   softShadow(c, o + 2, y + 1, 28, 29);
   rr(c, o + 2, y + 1, 28, 29, 1.5, lin(c, o + 2, 0, o + 30, 0, [[0, '#7d868c'], [0.5, '#5a6268'], [1, '#3e454a']]));   // steel frame
   rr(c, o + 3.5, y + 2.5, 25, 26, 1.2, '#f1efe8');                                                                   // mattress
@@ -363,7 +372,7 @@ export function bakeRoom(scene: Phaser.Scene, key: string, data: number[][]): st
     const t = at(x, y), o = x * TILE, py = y * TILE;
     if (t === RT.RUG) rug(c, o, py);
     else if (t === RT.DESK) desk(c, o, py, seed(x, y));
-    else if (t === RT.BED) bed(c, o, py, seed(x, y));
+    else if (t === RT.BED) bed(c, o, py, seed(x, y), bedHead(x));
     else if (t === RT.TV) tv(c, o, py);
     else if (t === RT.TABLE_L) studyTable(c, o, py, true, seed(x, y));
     else if (t === RT.TABLE_R) studyTable(c, o, py, false, seed(x, y));

@@ -47,7 +47,7 @@ import type { NetUser } from '../main';
 import { Panel, type ActionView } from '../ui/panel';
 import { attendLesson, lessonNow, pePanel, bedPanel, buildingPanel, cemilPanel, courtPanel, deskPanel, dormBestFriend, exitPanel, lockerPanel, mateLockerPanel, matePanel, npcPanel, phonePanel, playMatch, tvPanel, type GameCtx, type Gain } from '../game/buildings';
 import {
-  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, EXIT, PHONE_QUEUE, PHONE_SPOT, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
+  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, bedHead, EXIT, PHONE_QUEUE, PHONE_SPOT, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
 } from '../content/dormroom';
 import { CLASS_EXIT, CLASS_H, CLASS_OX, CLASS_SPAWN, CLASS_W, TEACHERS, TEACHER_ROUTE, buildClassroom } from '../content/classroom';
 import { araOgun, currentMeal, eatMeal, egitim, gatePanel, timEventNow, trayLock, washHands, yemekhane, yemekhaneClosed } from '../game/buildings';
@@ -100,20 +100,30 @@ const SOFA_CROP = 0.8;
 const pick = <V,>(a: V[]): V => a[Math.floor(Math.random() * a.length)];
 /** in bed only the head and the top of the shoulders show above the blanket */
 const BED_CROP = 0.42;
-/** where a sleeper stands in a bed tile (tile rows): seen from above, head on the pillow at the top */
-const BED_Y = 0.53;
+/** where a sleeper lies in a bed tile (tile units from its top-left): the beds lie east–west, so the middle row, and
+ *  across from the pillow so their head rests on it */
+const BED_Y = 0.5;
+const BED_HEAD_X = 0.19;
 
-/** into bed: upright as seen from above, head on the pillow, the blanket over the rest */
-function tuckIn(sp: Phaser.GameObjects.Sprite, x: number, y: number) {
-  sp.setAngle(0).setFrame(0).setPosition(x, y);
-  sp.setCrop(0, 0, sp.frame.realWidth, sp.frame.realHeight * BED_CROP);
-  sp.setData('inBed', true);
+/** where a sleeper goes in the dorm bed at room tile (bx, by), and which way their head points (world px) */
+function bedPose(bx: number, by: number): { x: number; y: number; head: -1 | 1 } {
+  const head = bedHead(bx);
+  return { x: (ROOM_OX + bx + 0.5 - head * BED_HEAD_X) * TILE, y: (by + BED_Y) * TILE, head };
 }
 
-/** out of bed: the whole of them shows again */
+/** into bed: lying on their side as seen from above, head on the pillow (`head` −1 west, 1 east), the blanket over the
+ *  rest */
+function tuckIn(sp: Phaser.GameObjects.Sprite, x: number, y: number, head: -1 | 1) {
+  sp.setAngle(head * 90).setFrame(0).setPosition(x, y);
+  sp.setCrop(0, 0, sp.frame.realWidth, sp.frame.realHeight * BED_CROP);
+  sp.setData('inBed', true).setData('head', head);
+}
+
+/** out of bed: on their feet, the whole of them showing again */
 function getUp(sp: Phaser.GameObjects.Sprite) {
   if (!sp.getData('inBed')) return;
   sp.setData('inBed', false);
+  sp.setAngle(0);
   sp.setCrop();
 }
 /** how long a meal takes at the table (game minutes), and how fast it goes by */
@@ -994,7 +1004,8 @@ export class CampusScene extends Phaser.Scene {
       peer.sprite.y += (peer.ty - peer.sprite.y) * 0.2;
       // asleep: in bed like you and your roommates, head on the pillow (drawn over the bed, as they are)
       if (peer.lying) {
-        if (!peer.sprite.getData('inBed')) tuckIn(peer.sprite, peer.sprite.x, peer.sprite.y);
+        // (which way they lie: from the bed they're in)
+        if (!peer.sprite.getData('inBed')) tuckIn(peer.sprite, peer.sprite.x, peer.sprite.y, bedHead(Math.floor(peer.tx / TILE - ROOM_OX)));
         peer.sprite.setDepth(peer.sprite.y + 16);
         peer.label.setPosition(peer.sprite.x, peer.sprite.y - 20);
         continue;
@@ -1686,7 +1697,7 @@ export class CampusScene extends Phaser.Scene {
       const s = sleepers[i];
       if (!s) { z.setVisible(false); return; }
       const t = ((time / 1600) + i * 0.37) % 1;
-      z.setVisible(true).setText(t < 0.33 ? 'z' : t < 0.66 ? 'zz' : 'zZz').setAlpha(1 - t * 0.8).setPosition(s.x + 6 + t * 8, s.y - 14 - t * 16);
+      z.setVisible(true).setText(t < 0.33 ? 'z' : t < 0.66 ? 'zz' : 'zZz').setAlpha(1 - t * 0.8).setPosition(s.x + ((s.getData('head') as number) ?? 0) * 10 + t * 8, s.y - 10 - t * 16);
     });
   }
 
@@ -1898,7 +1909,7 @@ export class CampusScene extends Phaser.Scene {
         // (a roommate whose bed another player took sleeps next door tonight)
         if (!b || this.held.bed.has(spotKey(b))) { sp.setVisible(false); sp.body!.enable = false; return; }
         tex(true);
-        if (!sp.getData('inBed')) tuckIn(sp, (ROOM_OX + b[0] + 0.5) * TILE, (b[1] + BED_Y) * TILE);
+        if (!sp.getData('inBed')) { const p = bedPose(b[0], b[1]); tuckIn(sp, p.x, p.y, p.head); }
         sp.setDepth((b[1] + 1) * TILE + 4);
         sp.setVisible(this.room === 'dorm'); sp.body!.enable = false;
         return;
@@ -4900,7 +4911,7 @@ export class CampusScene extends Phaser.Scene {
     this.player.body!.enable = false;
     // into your pyjamas, if you have them (first: changing clothes picks a fresh frame)
     if (this.save.state.school.kit && this.save.state.wardrobe.wearing !== 'pijama' && this.save.state.wardrobe.wearing !== BORROWED) { this.save.state.wardrobe.wearing = 'pijama'; this.dress(); }
-    if (this.room === 'dorm') { this.dir = 0; tuckIn(this.player, (ROOM_OX + this.spots.bed[0] + 0.5) * TILE, (this.spots.bed[1] + BED_Y) * TILE); } // (face up out of the pillow)
+    if (this.room === 'dorm') { this.dir = 0; const p = bedPose(this.spots.bed[0], this.spots.bed[1]); tuckIn(this.player, p.x, p.y, p.head); } // (face up out of the pillow)
     this.sleepRun = { kind: 'sleep', msPerMin: Math.min(25 / 3, SLEEP_MS / toMorning), acc: 0, left: toMorning, total: toMorning, busy: false, events: this.nightEvents(toMorning) };
     this.hud.toast(L({ tr: '😴 İyi geceler…', en: '😴 Good night…' }));
   }
