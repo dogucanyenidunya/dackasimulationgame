@@ -4413,10 +4413,13 @@ export class CampusScene extends Phaser.Scene {
       body: (missing.length
         ? L({ tr: `Kayıt süresi doldu; yetişemediğin işleri (${missing.join(', ')}) görevliler senin yerine tamamladı. `, en: `Registration time ran out; the staff finished what you didn't get to (${missing.join(', ')}). ` })
         : L({ tr: 'Bütün işlerini kendin hallettin. ', en: 'You did it all yourself. ' }))
-        + (before
-          ? goOn + L(tomorrow ? { tr: 'Yarın dersler başlıyor, zil 08:30\'da.', en: 'Lessons start tomorrow; the bell goes at 08:30.' }
-            : { tr: 'Dersler Pazartesi başlıyor, zil 08:30\'da.', en: 'Lessons start on Monday; the bell goes at 08:30.' })
-          : goOn.trim()),
+        + (this.net
+          // online you join the campus clock now: whatever day and time it is for everyone else
+          ? L({ tr: 'Artık kampüs saatindesin: diğer öğrencilerle aynı gün ve saatte devam ediyorsun. Ders programına P ile bakabilirsin.', en: "You're on campus time now: the same day and hour as everyone else. Press P for the timetable." })
+          : before
+            ? goOn + L(tomorrow ? { tr: 'Yarın dersler başlıyor, zil 08:30\'da.', en: 'Lessons start tomorrow; the bell goes at 08:30.' }
+              : { tr: 'Dersler Pazartesi başlıyor, zil 08:30\'da.', en: 'Lessons start on Monday; the bell goes at 08:30.' })
+            : goOn.trim()),
       note: st.wardrobe.wearing === 'sivil' ? L({ tr: 'Dolabından üniformanı giymeyi unutma.', en: "Don't forget to put your uniform on at your locker." }) : undefined,
       button: L({ tr: 'Harika!', en: 'Great!' }),
     });
@@ -5053,10 +5056,10 @@ export class CampusScene extends Phaser.Scene {
 
   /** online and moved in: your clock is the campus clock (registration weekend and solo play keep their own) */
   private synced(): boolean {
-    // the registration days (and the rest of them, once you're done) stay on your own clock: the day carries on, and
-    // you join the campus clock on the first Monday morning
-    const c = this.save.clock;
-    return this.net !== null && this.settled() && c.day * 24 * 60 + c.minutes >= FIRST_MONDAY * 24 * 60 + WAKE_UP;
+    // the registration days stay on your own clock; the moment you're registered you join the campus clock (at the
+    // campus's own weekday and time, a few days on in your calendar if need be), so you never see the others at another
+    // time of day (waiting for your own first Monday morning left new players a day apart from everyone else)
+    return this.net !== null && this.settled();
   }
 
   /** the campus time in your own day numbers */
