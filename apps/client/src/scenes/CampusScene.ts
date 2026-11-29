@@ -12,6 +12,8 @@ import {
 } from '../art/textures';
 import { L, t, getLang, onLangChange } from '../i18n';
 import { Hud } from '../ui/hud';
+import { timetableCard } from '../ui/timetable';
+import { LIBRARIAN_AT, LIB_DESK, LIB_EXIT, LIB_H, LIB_OX, LIB_SPAWN, LIB_W, READING_TABLES, STACKS, buildLibrary } from '../content/library';
 import { shareReportCard } from '../ui/reportShare';
 import { sfx } from '../audio';
 import { bushSpots, frontAt, makeBuildingArt, makeShadowArt, type BuildingArt } from '../art/buildingArt';
@@ -45,9 +47,9 @@ import { flushCloudSave, saveToCloud } from '../net/cloudSave';
 import { MS_PER_MIN_DAY, MS_PER_MIN_NIGHT, absMinutes, alignOffset, worldNow } from '../game/worldClock';
 import type { NetUser } from '../main';
 import { Panel, type ActionView } from '../ui/panel';
-import { attendLesson, lessonNow, pePanel, bedPanel, buildingPanel, cemilPanel, courtPanel, deskPanel, dormBestFriend, exitPanel, lockerPanel, mateLockerPanel, matePanel, npcPanel, phonePanel, playMatch, tvPanel, type GameCtx, type Gain } from '../game/buildings';
+import { attendLesson, kutuphane, lessonNow, pePanel, bedPanel, buildingPanel, cemilPanel, courtPanel, deskPanel, dormBestFriend, exitPanel, lockerPanel, mateLockerPanel, matePanel, npcPanel, pcPanel, phonePanel, playMatch, tvPanel, type GameCtx, type Gain } from '../game/buildings';
 import {
-  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, bedHead, bedShift, EXIT, PHONE_QUEUE, PHONE_SPOT, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
+  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, bedHead, bedShift, EXIT, PCS, PHONES, PHONE_QUEUE, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
 } from '../content/dormroom';
 import { CLASS_EXIT, CLASS_H, CLASS_OX, CLASS_SPAWN, CLASS_W, TEACHERS, TEACHER_ROUTE, buildClassroom } from '../content/classroom';
 import { araOgun, currentMeal, eatMeal, egitim, gatePanel, timEventNow, trayLock, washHands, yemekhane, yemekhaneClosed } from '../game/buildings';
@@ -257,8 +259,7 @@ export class CampusScene extends Phaser.Scene {
   private sleeping = false;
   private layoutReset = false;
   /** the HD-2D view (null = classic 2D) */
-  /** the dorm payphone, Cemil Emmi (in the boys' dorm and at its door by day), your Wednesday visitor */
-  private payphone!: Phaser.GameObjects.Image;
+  /** Cemil Emmi (in the boys' dorm and at its door by day), your Wednesday visitor */
   private cemilIn!: Phaser.GameObjects.Sprite;
   private cemilOut!: Phaser.Physics.Arcade.Sprite;
   /** a pick-up game: friends on their way to the court */
@@ -300,7 +301,7 @@ export class CampusScene extends Phaser.Scene {
   /** `lastPos`: when their last position came (performance.now) · `away`: paused or gone quiet · `leaving`: walking off after they left */
   private peers = new Map<string, { sprite: Phaser.GameObjects.Sprite; label: Phaser.GameObjects.Text; profile: PeerProfile; tx: number; ty: number; dir: number; moving: boolean; lying: boolean; room: string; seen: boolean; lastPos: number; away: boolean; leaving: Leaving | null }>();
   /** which walkable interior you're in, if any */
-  private room: 'dorm' | 'class' | 'dining' | null = null;
+  private room: 'dorm' | 'class' | 'dining' | 'library' | null = null;
   private diners: Phaser.Physics.Arcade.Sprite[] = [];
   private cooks: Phaser.GameObjects.Sprite[] = [];
   private dinerKey = '';
@@ -510,7 +511,7 @@ export class CampusScene extends Phaser.Scene {
     footBody(this.player);
     this.player.setCollideWorldBounds(true);
     this.dir = p.dir;
-    this.physics.world.setBounds(0, 0, (DINING_OX + DINING_W) * TILE, MAP_H * TILE);
+    this.physics.world.setBounds(0, 0, (LIB_OX + LIB_W) * TILE, MAP_H * TILE); // (the library is the room furthest out)
     this.physics.add.collider(this.player, ground);
     this.physics.add.collider(this.player, trees);
     this.createAnims();
@@ -524,6 +525,7 @@ export class CampusScene extends Phaser.Scene {
     this.createRoom(tileset);
     this.createClassroom();
     this.createDining();
+    this.createLibrary();
 
     // building labels + "?" markers (hidden until seen/discovered)
     for (const loc of LOCATIONS) if (loc.kind !== 'room') this.createLabel(loc);
@@ -552,11 +554,12 @@ export class CampusScene extends Phaser.Scene {
 
     // camera
     const saved = this.save.player.inside;
-    this.room = saved === true || saved === 'dorm' ? 'dorm' : saved === 'class' ? 'class' : saved === 'dining' ? 'dining' : null;
+    this.room = saved === true || saved === 'dorm' ? 'dorm' : saved === 'class' ? 'class' : saved === 'dining' ? 'dining' : saved === 'library' ? 'library' : null;
     // rooms can move between versions: resume at the room's entrance
     if (this.room === 'dorm') this.player.setPosition((ROOM_OX + ROOM_SPAWN[0]) * TILE, ROOM_SPAWN[1] * TILE);
     if (this.room === 'class') this.player.setPosition((CLASS_OX + CLASS_SPAWN[0]) * TILE, CLASS_SPAWN[1] * TILE);
     if (this.room === 'dining') this.player.setPosition((DINING_OX + DINING_SPAWN[0]) * TILE, DINING_SPAWN[1] * TILE);
+    if (this.room === 'library') this.player.setPosition((LIB_OX + LIB_SPAWN[0]) * TILE, LIB_SPAWN[1] * TILE);
     this.scale.on('resize', () => this.setCameraArea());
     this.setCameraArea();
     this.cameras.main.startFollow(this.player, true, 0.12, 0.12);
@@ -580,6 +583,7 @@ export class CampusScene extends Phaser.Scene {
     kb.on('keydown-M', () => { if (!this.hud.modalOpen && !this.panel.isOpen) this.hud.toggleMap(); });
     kb.on('keydown-C', () => { if (!this.menuBlocked()) this.openProfile(); });
     kb.on('keydown-J', () => { if (!this.menuBlocked()) this.showMissions(); });
+    kb.on('keydown-P', () => { if (!this.menuBlocked()) this.showTimetable(); });
     kb.on('keydown-R', () => { if (!this.menuBlocked()) this.showRelationships(); });
     kb.on('keydown-F', () => { if (!this.menuBlocked()) this.showFriends(); });
     kb.on('keydown-ESC', () => this.hud.toggleMap(false));
@@ -616,6 +620,7 @@ export class CampusScene extends Phaser.Scene {
     this.hud.onProfile = () => { if (!this.menuBlocked()) this.openProfile(); };
     void ATTRS; void CAUSES;
     this.hud.onMissions = () => { if (!this.menuBlocked()) this.showMissions(); };
+    this.hud.onSchedule = () => { if (!this.menuBlocked()) this.showTimetable(); };
     this.hud.onRelationships = () => { if (!this.menuBlocked()) this.showRelationships(); };
     this.hud.onFriends = () => { if (!this.menuBlocked()) this.showFriends(); };
     this.hud.onCamera = (free) => this.setFreeCam(free);
@@ -1077,9 +1082,10 @@ export class CampusScene extends Phaser.Scene {
       this.physics.add.collider(this.player, sp);
       this.roomMates.push(sp);
     });
-    // the payphone on the back wall
-    this.payphone = this.add.image((ROOM_OX + PHONE_SPOT[0] + 0.5) * TILE, 2.05 * TILE, 'payphone').setOrigin(0.5, 1).setDepth(2 * TILE + 2);
-    tag(PHONE_SPOT[0], 1.2, L({ tr: 'Telefon', en: 'Phone' }));
+    // the two payphones on the hall's south wall, left of the door (in front of whoever is calling)
+    for (const [x, y] of PHONES) this.add.image((ROOM_OX + x + 0.5) * TILE, (y + 0.85) * TILE, 'payphone').setOrigin(0.5, 1).setDepth((y + 1) * TILE + 20);
+    tag(PHONES[0][0] + 0.5, PHONES[0][1] - 0.35, L({ tr: 'Telefonlar', en: 'Phones' }));
+    tag(PCS[1][0], PCS[1][1] - 0.7, L({ tr: 'Bilgisayarlar', en: 'Computers' }));
     // Cemil Emmi, the old caretaker of the boys' dorm
     makeCharacterTexture(this, 'cemil', { ...DEFAULT_LOOK, skin: '#d9a77d', hair: '#c9c9c9', hairStyle: 1, skirt: false, top: '#6b5a44', bottom: '#3a3a3a', glasses: true });
     fitCharacter(this.cemilOut.setTexture('cemil', 0), 1.12).setDepth(CEMIL_OUT[1] * TILE + 16);
@@ -1095,7 +1101,7 @@ export class CampusScene extends Phaser.Scene {
     const cam = this.cameras.main;
     if (this.room) {
       // rooms at 100%, centred: pad the camera bounds evenly where the room is smaller than the window
-      const dims = { dorm: [ROOM_OX, ROOM_W, ROOM_H], class: [CLASS_OX, CLASS_W, CLASS_H], dining: [DINING_OX, DINING_W, DINING_H] }[this.room];
+      const dims = { dorm: [ROOM_OX, ROOM_W, ROOM_H], class: [CLASS_OX, CLASS_W, CLASS_H], dining: [DINING_OX, DINING_W, DINING_H], library: [LIB_OX, LIB_W, LIB_H] }[this.room];
       const ox = dims[0] * TILE, w = dims[1] * TILE, h = dims[2] * TILE;
       cam.setZoom(1);
       const vw = this.scale.width, vh = this.scale.height;
@@ -1109,6 +1115,69 @@ export class CampusScene extends Phaser.Scene {
 
   private ownDormLoc() {
     return LOCATIONS.find((l) => l.id === (this.save.character.gender === 'girl' ? 'kiz_yurdu' : 'erkek_yurdu'))!;
+  }
+
+  // ---------- library (Kütüphane) ----------
+
+  private librarian!: Phaser.GameObjects.Sprite;
+  private libLabels: Phaser.GameObjects.Text[] = [];
+
+  private createLibrary() {
+    const data = buildLibrary();
+    const map = this.make.tilemap({ data, tileWidth: TILE, tileHeight: TILE });
+    const ts = map.addTilesetImage(TILESET_KEY, TILESET_KEY, TILE, TILE, TILESET_MARGIN, TILESET_SPACING)!;
+    const layer = map.createLayer(0, ts, LIB_OX * TILE, 0)!;
+    layer.setCollision(ROOM_SOLID as unknown as number[]);
+    layer.setVisible(false);
+    this.add.image(LIB_OX * TILE, 0, bakeRoom(this, 'room-library', data)).setOrigin(0).setScale(1 / ART_RES).setDepth(0.01);
+    this.physics.add.collider(this.player, layer);
+    // Nermin Hanım behind her desk by the door
+    makeCharacterTexture(this, 'librarian', { ...DEFAULT_LOOK, skin: '#e8c4a0', hair: '#6b4a32', hairStyle: 2, skirt: true, top: '#7a5a8a', bottom: '#3f4650', glasses: true });
+    this.librarian = fitCharacter(this.add.sprite((LIB_OX + LIBRARIAN_AT[0]) * TILE, LIBRARIAN_AT[1] * TILE, 'librarian', 0)).setDepth(LIBRARIAN_AT[1] * TILE + 8);
+    const tag = (x: number, y: number, text: string) => this.libLabels.push(this.add.text((LIB_OX + x) * TILE, y * TILE, text, {
+      fontFamily: BODY_FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffe7a8', stroke: '#1d2326', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(95_000));
+    tag(LIBRARIAN_AT[0], LIBRARIAN_AT[1] - 1.1, 'Nermin Hanım');
+    tag(STACKS[0][0] + (STACKS[0][1] - STACKS[0][0] + 1) / 2, STACKS[0][2] - 0.55, L({ tr: 'Kitap rafları', en: 'Bookshelves' }));
+    tag(READING_TABLES[0][0] + 3, READING_TABLES[0][1] - 1.6, L({ tr: 'Okuma masaları', en: 'Reading tables' }));
+  }
+
+  private enterLibrary() {
+    if (!this.room) this.outdoorZoom = this.cameras.main.zoom;
+    this.room = 'library';
+    this.player.setPosition((LIB_OX + LIB_SPAWN[0]) * TILE, LIB_SPAWN[1] * TILE).setVelocity(0, 0);
+    this.dir = 3;
+    this.setCameraArea();
+    this.cameras.main.fadeIn(280, 10, 14, 20);
+    this.hud.setPrompt(null);
+    this.hud.toast(L({ tr: 'Kütüphane sessiz. Nermin Hanım masasında; raflara göz atabilir ya da bir masada okuyabilirsin.', en: 'The library is quiet. Ms. Nermin is at her desk; you can browse the shelves or read at a table.' }));
+  }
+
+  /** what you can do in the library from where you stand */
+  private libraryThingNear(): { id: string; label: string } | null {
+    const px = this.player.x / TILE - LIB_OX, py = this.player.y / TILE + 0.3;
+    const near = (x: number, y: number, r = 1.3) => Math.hypot(px - (x + 0.5), py - (y + 0.5)) < r;
+    if (LIB_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kütüphaneden çık', en: 'Leave the library' }) };
+    if (LIB_DESK.some(([x, y]) => near(x, y + 1, 1.2))) return { id: 'desk', label: L({ tr: 'Nermin Hanım · ödünç masası', en: 'Ms. Nermin · the lending desk' }) };
+    if (READING_TABLES.some(([x, y]) => [x, x + 1].some((tx) => near(tx, y + 1, 0.95) || near(tx, y - 1, 0.95)))) return { id: 'read', label: L({ tr: 'Masaya otur, oku', en: 'Sit down and read' }) };
+    if (STACKS.some(([x0, x1, y]) => px > x0 - 0.3 && px < x1 + 1.3 && (Math.abs(py - (y + 1.5)) < 0.75 || Math.abs(py - (y - 0.5)) < 0.75))) return { id: 'shelf', label: L({ tr: 'Raflara göz at', en: 'Browse the shelves' }) };
+    return null;
+  }
+
+  private interactLibrary() {
+    const th = this.libraryThingNear();
+    if (!th) return;
+    this.player.setVelocity(0, 0);
+    const ctx = this.gameCtx();
+    if (th.id === 'exit') { this.leaveDorm(); return; }
+    // the lending desk, the shelves and the tables all come to the library's own menu (borrow, read, talk about a book)
+    this.panel.open(() => kutuphane(ctx));
+  }
+
+  private updateLibrary() {
+    const here = this.room === 'library';
+    this.libLabels.forEach((l) => l.setVisible(here));
+    this.librarian.setVisible(here);
   }
 
   // ---------- dining hall (Yemekhane) ----------
@@ -1692,12 +1761,13 @@ export class CampusScene extends Phaser.Scene {
     this.persist();
   }
 
-  private roomLoc(room: 'dorm' | 'class' | 'dining') {
+  private roomLoc(room: 'dorm' | 'class' | 'dining' | 'library') {
+    if (room === 'library') return LOCATIONS.find((l) => l.id === 'kutuphane')!;
     return room === 'class' ? LOCATIONS.find((l) => l.id === 'egitim')! : room === 'dining' ? LOCATIONS.find((l) => l.id === 'yemekhane')! : this.ownDormLoc();
   }
 
   /** the step outside the door you used to get into this room (its first door if that isn't known) */
-  private exitTile(room: 'dorm' | 'class' | 'dining'): { x: number; y: number } {
+  private exitTile(room: 'dorm' | 'class' | 'dining' | 'library'): { x: number; y: number } {
     const stands = this.roomLoc(room).doors!.map(doorStandTile);
     const last = this.lastDoor;
     return (last && stands.find((d) => d.x === last.x && d.y === last.y)) || stands[0];
@@ -1889,16 +1959,17 @@ export class CampusScene extends Phaser.Scene {
     const beds = NPC_BEDS;
     const step = (Math.min(delta, 100) / 1000) * 75 * (this.fast ? 3 : 1);
     // of an evening some stay in: a seat on the sofa in front of the TV, a place in the payphone queue (first come first)
-    const spots = new Map<Phaser.Physics.Arcade.Sprite, { kind: 'tv' | 'phone'; k: number }>();
+    const spots = new Map<Phaser.Physics.Arcade.Sprite, { kind: 'tv' | 'phone' | 'pc'; k: number }>();
     if (phase === 'plaza' && !this.rushOn()) {
       const rc = this.routineClock();
-      let tv = 0, ph = 0;
+      let tv = 0, ph = 0, pc = 0;
       for (const sp of this.roomMates) {
         const def = sp.getData('def') as NpcDef;
         if (this.whereIs(def) !== 'dorm') continue;
         const a = activityOf(def, rc);
         if (a.spot === 'tv' && tv <= SOFA_X[1] - SOFA_X[0]) spots.set(sp, { kind: 'tv', k: tv++ });
         else if (a.spot === 'phone' && ph < PHONE_QUEUE.length) spots.set(sp, { kind: 'phone', k: ph++ });
+        else if (a.spot === 'pc' && pc < PCS.length) spots.set(sp, { kind: 'pc', k: pc++ });
       }
     }
     this.roomMates.forEach((sp, i) => {
@@ -1911,7 +1982,7 @@ export class CampusScene extends Phaser.Scene {
       const tex = (pj: boolean) => { const key = pj ? `npc-${def.id}-pj` : `npc-${def.id}`; if (sp.texture.key !== key) sp.setTexture(key, 0); };
       // just up: over to the lockers in pyjamas, a few minutes changing, then off to breakfast in uniform
       if (home && early && !night && c.minutes >= wake && c.minutes < wake + DRESS_MINUTES && !this.rushOn()) {
-        const lx = (ROOM_OX + 21 + (i % 4) + 0.5) * TILE, ly = 11.35 * TILE;
+        const lx = (ROOM_OX + MY_LOCKER[0] + 1 + (i % 4) + 0.5) * TILE, ly = 11.35 * TILE;
         getUp(sp);
         if (sp.isCropped) sp.setCrop();
         sp.setVisible(this.room === 'dorm'); sp.body!.enable = false;
@@ -1950,25 +2021,37 @@ export class CampusScene extends Phaser.Scene {
         sp.body!.enable = false;
         sp.setVisible(this.room === 'dorm');
         if (evening.kind === 'tv') {
-          // on the sofa, facing the TV: only what shows above the cushion
-          const x = (ROOM_OX + SOFA_X[0] + evening.k + 0.5) * TILE, y = (SOFA_Y + 0.62) * TILE;
+          // on the sofa, their backs to the hall, watching the TV at the far end: only what shows above the sofa's back
+          const x = (ROOM_OX + SOFA_X[0] + evening.k + 0.5) * TILE, y = (SOFA_Y + 0.42) * TILE;
           if (sp.x !== x || sp.y !== y) sp.setAngle(0).setPosition(x, y);
           if (!sp.isCropped || sp.getData('crop') !== 'sofa') { sp.setCrop(0, 0, sp.frame.realWidth, sp.frame.realHeight * SOFA_CROP); sp.setData('crop', 'sofa'); }
           sp.setDepth((SOFA_Y + 1) * TILE + 2);
           // now and then a laugh, or a look at the one next to them
           const t = Math.floor(time / 900 + i * 3) % 9;
-          sp.setFrame(t === 4 ? (evening.k % 2 ? 3 : 6) : 0);
+          sp.setFrame(t === 4 ? (evening.k % 2 ? 3 : 6) : 9);
           if (this.room === 'dorm' && Math.random() < 0.0008) this.bubbleAbove(sp, pick([L({ tr: 'Ha ha ha!', en: 'Ha ha ha!' }), L({ tr: 'Kanalı değiştirme!', en: "Don't change the channel!" }), L({ tr: 'Şşş, en güzel yeri!', en: "Shh, it's the best bit!" }), '📺']));
+        } else if (evening.kind === 'pc') {
+          // at a computer, their back to the hall: typing, now and then a look round
+          const [cx, cy] = PCS[evening.k];
+          const x = (ROOM_OX + cx + 0.5) * TILE, y = (cy + 1.35) * TILE;
+          if (sp.x !== x || sp.y !== y) sp.setAngle(0).setPosition(x, y);
+          if (sp.isCropped) { sp.setCrop(); sp.setData('crop', undefined); }
+          sp.setDepth((cy + 2) * TILE + 16);
+          const t = Math.floor(time / 800 + i * 5) % 11;
+          sp.setFrame(t === 6 ? (evening.k % 2 ? 3 : 6) : 9 + (Math.floor(time / 250 + i) % 3 === 0 ? 1 : 0));
+          if (this.room === 'dorm' && Math.random() < 0.0008) this.bubbleAbove(sp, pick([L({ tr: 'Yine dondu bu!', en: 'It froze again!' }), L({ tr: 'Bir level daha…', en: 'Just one more level…' }), L({ tr: 'İnternet çok yavaş!', en: 'The internet is so slow!' }), '💻']));
         } else {
-          // in the payphone queue: the first one is on the phone, the rest wait their turn
+          // in the payphone queue: the first two are on the phones, the rest wait their turn
           const [qx, qy] = PHONE_QUEUE[evening.k];
           const x = (ROOM_OX + qx) * TILE, y = qy * TILE;
           if (sp.x !== x || sp.y !== y) sp.setAngle(0).setPosition(x, y);
           if (sp.isCropped) { sp.setCrop(); sp.setData('crop', undefined); }
           sp.setDepth(y + 16);
           const fidget = Math.floor(time / 1100 + i * 2) % 7;
-          sp.setFrame(evening.k === 0 ? 9 + (Math.floor(time / 600) % 4 === 0 ? 1 : 0) : fidget === 3 ? 3 : fidget === 5 ? 6 : 9);
-          if (this.room === 'dorm' && Math.random() < 0.0008) this.bubbleAbove(sp, evening.k === 0
+          const calling = evening.k < PHONES.length;
+          // (the phones are on the wall in front of them, to the south; the queue looks that way too)
+          sp.setFrame(calling ? (Math.floor(time / 600 + evening.k) % 4 === 0 ? 1 : 0) : fidget === 3 ? 3 : fidget === 5 ? 6 : 0);
+          if (this.room === 'dorm' && Math.random() < 0.0008) this.bubbleAbove(sp, calling
             ? pick([L({ tr: 'Alo anne? Evet, iyiyim…', en: "Hello, Mum? Yes, I'm fine…" }), L({ tr: 'Kontörüm bitiyor!', en: 'My units are running out!' }), '☎️'])
             : pick([L({ tr: 'Çabuk ol ya!', en: 'Hurry up!' }), L({ tr: 'Sıra bende mi?', en: 'Is it my turn?' }), L({ tr: 'Kaç kontörün kaldı?', en: 'How many units have you got left?' })]));
         }
@@ -2011,16 +2094,18 @@ export class CampusScene extends Phaser.Scene {
   private roomThingNear(): { id: string; label: string; npc?: NpcDef } | null {
     const px = this.player.x / TILE - ROOM_OX, py = this.player.y / TILE + 0.3;
     const near = (x: number, y: number, r = 1.3) => Math.hypot(px - (x + 0.5), py - (y + 0.5)) < r;
-    if (near(PHONE_SPOT[0], 2.2, 1.2)) return { id: 'phone', label: L({ tr: 'Telefon', en: 'Phone' }) };
+    if (PHONES.some(([x, y]) => near(x, y - 0.8, 1.0))) return { id: 'phone', label: L({ tr: 'Telefon', en: 'Phone' }) };
+    if (PCS.some(([x, y]) => near(x, y + 1, 0.9))) return { id: 'pc', label: L({ tr: 'Bilgisayar', en: 'Computer' }) };
     if (near(this.spots.desk[0], this.spots.desk[1] + 0.8)) return { id: 'desk', label: L({ tr: 'Masana otur', en: 'Sit at your desk' }) };
     if (near(this.spots.bed[0], this.spots.bed[1], 1.6)) return { id: 'bed', label: L({ tr: 'Yatağın', en: 'Your bed' }) };
     if (near(MY_LOCKER[0], MY_LOCKER[1] - 0.6, 1.3)) return { id: 'locker', label: this.save.state.once.luggage ? L({ tr: 'Dolabın', en: 'Your locker' }) : L({ tr: 'Dolabın: bavulunu yerleştir', en: 'Your locker: unpack your suitcase' }) };
     // the lockers next to yours belong to your classmates
-    if ([22, 23, 24].some((x) => near(x, MY_LOCKER[1] - 0.6, 1.1))) {
+    if ([2, 3, 4].some((dx) => near(MY_LOCKER[0] + dx, MY_LOCKER[1] - 0.6, 1.1))) {
       const pal = dormBestFriend(this.gameCtx());
       return { id: 'matelocker', label: pal ? L({ tr: `${genitiveTr(pal.name)} dolabı · kıyafet iste`, en: `${pal.name}'s locker · borrow clothes` }) : L({ tr: 'Arkadaşının dolabı', en: "A friend's locker" }) };
     }
-    if (near(TV_SPOT[0], TV_SPOT[1] - 0.4, 1.5)) return { id: 'tv', label: L({ tr: 'Televizyon', en: 'TV' }) };
+    // (from the rug in front of it, or from behind the sofa)
+    if (near(TV_SPOT[0], TV_SPOT[1] + 1, 2.3)) return { id: 'tv', label: L({ tr: 'Televizyon', en: 'TV' }) };
     if (EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kapı', en: 'Door' }) };
     // people come last: someone on the sofa or in the phone queue mustn't stand between you and the TV or the phone
     const bel = this.roomBelletmen;
@@ -2054,6 +2139,7 @@ export class CampusScene extends Phaser.Scene {
       case 'tv': this.panel.open(() => tvPanel(ctx)); break;
       case 'exit': this.panel.open(() => exitPanel(ctx)); break;
       case 'phone': this.panel.open(() => phonePanel(ctx)); break;
+      case 'pc': this.panel.open(() => pcPanel(ctx)); break;
       case 'cemil': this.panel.open(() => cemilPanel(ctx)); break;
     }
   }
@@ -3056,6 +3142,14 @@ export class CampusScene extends Phaser.Scene {
     if (this.panel?.isOpen || this.sleepRun || this.escort || this.inTunnel) { this.hud.setPrompt(null); this.nearDoor = null; this.nearRoomThing = null; return; }
     const peer = this.peers.size && !this.placeAhead() ? this.nearPeer() : null;
     if (peer) { this.nearDoor = undefined; this.nearRoomThing = undefined; this.hud.setPrompt(L({ tr: `E — ${peer.profile.name} (oyuncu)`, en: `E — ${peer.profile.name} (player)` })); return; }
+    if (this.room === 'library') {
+      const th = this.libraryThingNear();
+      const key = th ? `lib-${th.id}` : null;
+      if (!force && key === this.nearRoomThing) return;
+      this.nearRoomThing = key;
+      this.hud.setPrompt(th ? `E — ${th.label}` : null);
+      return;
+    }
     if (this.room === 'dining') {
       const th = this.diningThingNear();
       const key = th ? `${th.id}-${th.npc?.id ?? ''}-${this.tray ? 1 : 0}` : null;
@@ -3240,6 +3334,7 @@ export class CampusScene extends Phaser.Scene {
   private placeAhead(): boolean {
     const person = (th: { id: string; npc?: NpcDef } | null) => !!th && (!!th.npc || ['mate', 'teacher', 'belletmen', 'cemil', 'diner'].includes(th.id));
     if (this.room === 'dining') { const th = this.diningThingNear(); return !!th && !person(th); }
+    if (this.room === 'library') return !!this.libraryThingNear();
     if (this.room === 'class') { const th = this.classThingNear(); return !!th && !person(th); }
     if (this.room === 'dorm' || this.inside) { const th = this.roomThingNear(); return !!th && !person(th); }
     return !!this.findNearDoor() || !!this.outdoorSpot() || this.nearGate();
@@ -3268,6 +3363,7 @@ export class CampusScene extends Phaser.Scene {
       return;
     }
     if (this.room === 'dining') { this.interactDining(); return; }
+    if (this.room === 'library') { this.interactLibrary(); return; }
     if (this.room === 'class') { this.interactClass(); return; }
     if (this.room === 'dorm') { this.interactRoom(); return; }
     const peSpot = this.peNow() ? this.outdoorSpot() : null;
@@ -3316,6 +3412,8 @@ export class CampusScene extends Phaser.Scene {
       this.hud.toast(L({ tr: 'Bu saatte kapalı.', en: 'Closed at this hour.' }));
       return;
     }
+    // the library is a room you walk into
+    if (loc.id === 'kutuphane') { this.lastDoor = this.nearestStand(loc); this.enterLibrary(); return; }
     if (buildingPanel(loc.id, ctx)) {
       this.panel.open(() => buildingPanel(loc.id, ctx)!);
       return;
@@ -4449,6 +4547,13 @@ export class CampusScene extends Phaser.Scene {
     this.persist();
   }
 
+  /** the week's timetable */
+  private showTimetable() {
+    this.player.setVelocity(0, 0);
+    const c = this.save.clock;
+    this.hud.openCard(timetableCard(c.day, c.minutes, this.save.state.school.classLabel), ['Escape', 'p', 'P']);
+  }
+
   private showMissions() {
     this.player.setVelocity(0, 0);
     this.hud.openCard(missionsCard(this.mc()), ['Escape', 'j', 'J']);
@@ -5165,6 +5270,7 @@ export class CampusScene extends Phaser.Scene {
     this.emoteTimer += delta;
     if (this.emoteTimer > 1400) { this.emoteTimer = 0; this.showEmote(); }
     this.updateRoom(time, delta);
+    this.updateLibrary();
     this.updateClass(time, delta);
     this.updateDining(time);
     this.revealAround();

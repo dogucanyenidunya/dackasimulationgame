@@ -10,7 +10,7 @@ export interface SaveData {
   character: CharacterData;
   state: PlayerState;
   /** `door`: the outside step of the door you went in by (tiles) */
-  player: { x: number; y: number; dir: number; inside?: boolean | 'dorm' | 'class' | 'dining'; door?: [number, number] };
+  player: { x: number; y: number; dir: number; inside?: boolean | 'dorm' | 'class' | 'dining' | 'library'; door?: [number, number] };
   clock: { day: number; minutes: number };
   /** revealed fog tiles, bit-packed + base64 */
   fog: string;

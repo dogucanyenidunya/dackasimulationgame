@@ -7,6 +7,7 @@ import { LOCATIONS, TILE, doorStandTile } from '../content/campus';
 import { EXIT, ROOM_OX } from '../content/dormroom';
 import { CLASS_EXIT, CLASS_OX } from '../content/classroom';
 import { DINING_EXIT, DINING_OX } from '../content/dining';
+import { LIB_EXIT, LIB_OX } from '../content/library';
 import type { PeerProfile } from '../net/multiplayer';
 
 /** no position for this long (they send one at least every 3 s) and they're shown as away */
@@ -48,6 +49,7 @@ function exitPoint(p: PeerOnScreen): { x: number; y: number } {
   if (p.room.startsWith('dorm')) return roomExit(ROOM_OX, EXIT);
   if (p.room === 'class') return roomExit(CLASS_OX, CLASS_EXIT);
   if (p.room === 'dining') return roomExit(DINING_OX, DINING_EXIT);
+  if (p.room === 'library') return roomExit(LIB_OX, LIB_EXIT);
   let best: { x: number; y: number } | null = null, bestD = DOOR_RANGE * TILE;
   for (const loc of LOCATIONS) for (const d of loc.doors ?? []) {
     const s = doorStandTile(d);

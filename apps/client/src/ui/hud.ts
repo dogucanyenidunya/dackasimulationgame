@@ -273,6 +273,7 @@ export class Hud {
   onReset: () => void = () => {};
   onProfile: () => void = () => {};
   onMissions: () => void = () => {};
+  onSchedule: () => void = () => {};
   onChatSend: (text: string) => void = () => {};
 
   chatOpen = false;
@@ -347,6 +348,7 @@ export class Hud {
         <div class="needs"></div>
         <div class="discovery"></div>
         <div class="hud-buttons">
+          <button class="sched-btn" type="button"></button>
           <button class="missions-btn" type="button"></button>
           <button class="rel-btn" type="button"></button>
           <button class="friends-btn hidden" type="button"></button>
@@ -438,6 +440,7 @@ export class Hud {
     collapse.addEventListener('click', () => setCollapsed(!card.classList.contains('collapsed')));
     setCollapsed((() => { try { return localStorage.getItem('dacka.hudCollapsed') === '1'; } catch { return false; } })());
     q('.missions-btn').addEventListener('click', () => this.onMissions());
+    q('.sched-btn').addEventListener('click', () => this.onSchedule());
     q('.rel-btn').addEventListener('click', () => this.onRelationships());
     q('.friends-btn').addEventListener('click', () => this.onFriends());
     q('.cam-btn').addEventListener('click', () => this.onCamera(!this.camFree));
@@ -606,6 +609,7 @@ export class Hud {
       ? L({ tr: 'İki parmakla ya da +/− ile yakınlaştır · sürükleyerek gez · dokunarak hedef işaretle', en: 'Pinch or tap +/− to zoom · drag to pan · tap to set a waypoint' })
       : L({ tr: 'Fare tekerleği veya +/− ile yakınlaştır · sürükleyerek gez · tıklayarak hedef işaretle', en: 'Scroll or press +/− to zoom · drag to pan · click to set a waypoint' });
     const icon = (sel: string, glyph: string, title: string) => { const b = this.root.querySelector(sel) as HTMLElement; b.textContent = glyph; b.title = title; };
+    icon('.sched-btn', '📅', L({ tr: 'Ders programı (P)', en: 'Timetable (P)' }));
     icon('.missions-btn', '📋', L({ tr: 'Görevler (J)', en: 'Missions (J)' }));
     icon('.rel-btn', '👥', L({ tr: 'İlişkiler (R)', en: 'People (R)' }));
     icon('.profile-btn', '👤', L({ tr: 'Profil (C)', en: 'Profile (C)' }));

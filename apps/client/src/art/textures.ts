@@ -291,6 +291,12 @@ const TILE_PAINTERS: Record<number, (ctx: Ctx, ox: number) => void> = {
     c.fillStyle = '#3e5a3c'; c.fillRect(o, 3, 32, 11);
     c.fillStyle = '#5d7a5a'; c.fillRect(o, 12, 32, 13);
   },
+  40: (c, o) => { // a computer desk (the baked room draws the real one)
+    TILE_PAINTERS[17](c, o);
+    c.fillStyle = '#b08a5c'; c.fillRect(o + 1, 6, 30, 18);
+    c.fillStyle = '#22272b'; c.fillRect(o + 7, 1, 18, 13);
+    c.fillStyle = '#4f8fc0'; c.fillRect(o + 9, 3, 14, 9);
+  },
   [T.ROAD]: (c, o) => {
     // asphalt outside the fence, with a dashed centre line
     speckle(c, o, '#5d6266', '#53585c', 18, 101);
@@ -440,7 +446,7 @@ export const FOG_FULL = 0;
 export const FOG_SOFT = 1;
 
 export function generateTextures(scene: Phaser.Scene) {
-  const count = 40; // (the last is the dorm sofa, 39)
+  const count = 41; // (the last two: the dorm sofa, 39, and the computer desk, 40)
   // paint tiles side by side, then copy them into an "extruded" sheet: each tile gets a 1px border
   // repeating its edge pixels, so zooming never samples the neighbouring tile (no seams)
   const raw = document.createElement('canvas');

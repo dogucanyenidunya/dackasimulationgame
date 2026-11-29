@@ -11,7 +11,7 @@ import { ART_RES, rng } from './textures';
 type Ctx = CanvasRenderingContext2D;
 const R = ART_RES;
 
-const FLOORISH = new Set<number>([RT.FLOOR, RT.DESK, RT.RUG, RT.SOFA, RT.BED, RT.TV, RT.TABLE_L, RT.TABLE_R, RT.SCREEN, DT.COUNTER, DT.TABLE, DT.KANTIN]);
+const FLOORISH = new Set<number>([RT.FLOOR, RT.DESK, RT.RUG, RT.SOFA, RT.PC, RT.BED, RT.TV, RT.TABLE_L, RT.TABLE_R, RT.SCREEN, DT.COUNTER, DT.TABLE, DT.KANTIN]);
 const WALLISH = new Set<number>([RT.WALL, RT.WALL_BASE, RT.BOARD, RT.WINDOW, RT.DOOR, RT.LOCKER, RT.SHELF, DT.SINK]);
 
 function lin(c: Ctx, x0: number, y0: number, x1: number, y1: number, stops: Array<[number, string]>) {
@@ -290,6 +290,36 @@ function kantin(c: Ctx, o: number, y: number, seed: number) {
   c.fillStyle = '#5a3a20'; c.fillRect(o + 4, y + 22.5, 10, 3); // the till
 }
 
+/** one seat of the sofa facing the TV to its north (its back to the south): the sofa below, turned half round */
+function sofaFacingNorth(c: Ctx, o: number, y: number, left: boolean, right: boolean) {
+  c.save();
+  c.translate(o + 16, y + 16); c.rotate(Math.PI); c.translate(-(o + 16), -(y + 16));
+  sofa(c, o, y, right, left); // (turned round, its west end is drawn as its east)
+  c.restore();
+}
+
+/** a computer desk against the wall: the monitor facing the room, a keyboard and mouse, the tower beside it */
+function pcDesk(c: Ctx, o: number, y: number, seed: number) {
+  softShadow(c, o + 1, y + 6, 30, 20, 0.25);
+  // the desk top and its front edge
+  rr(c, o + 1, y + 6, 30, 18, 1, lin(c, 0, y + 6, 0, y + 24, [[0, '#c9a77a'], [1, '#b08a5c']]));
+  c.fillStyle = '#8a6a44'; c.fillRect(o + 1, y + 22.5, 30, 2);
+  // the monitor
+  rr(c, o + 7, y + 1, 18, 13, 1.2, '#22272b');
+  const r = rng(seed);
+  const glow = [['#4f8fc0', '#2a5a86'], ['#5aa86a', '#2e6a3c'], ['#c08a4f', '#7a5230']][Math.floor(r() * 3)];
+  c.fillStyle = lin(c, o + 8.5, y + 2.5, o + 23.5, y + 12.5, [[0, glow[0]], [1, glow[1]]]); c.fillRect(o + 8.5, y + 2.5, 15, 10);
+  c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(o + 8.5, y + 2.5, 15, 2.5);
+  c.fillStyle = '#3a4045'; c.fillRect(o + 14.5, y + 14, 3, 3); c.fillRect(o + 12, y + 16.5, 8, 1.3);
+  // keyboard and mouse
+  rr(c, o + 8, y + 18.5, 14, 4, 0.6, '#e4e6e8');
+  c.fillStyle = 'rgba(0,0,0,0.18)'; for (let k = 0; k < 6; k++) c.fillRect(o + 9 + k * 2.2, y + 19.5, 1.4, 0.8);
+  rr(c, o + 24, y + 19, 2.6, 3.4, 1.2, '#d0d3d6');
+  // the tower
+  rr(c, o + 26, y + 6.5, 4, 11, 0.6, '#2c3237');
+  c.fillStyle = '#5ad06a'; c.fillRect(o + 27.2, y + 8, 1, 1);
+}
+
 /** one seat of the sofa in front of the TV (on the rug), its back to the north; `left`/`right`: an armrest on that end */
 function sofa(c: Ctx, o: number, y: number, left: boolean, right: boolean) {
   rug(c, o, y);
@@ -386,7 +416,8 @@ export function bakeRoom(scene: Phaser.Scene, key: string, data: number[][]): st
     else if (t === RT.TABLE_L) studyTable(c, o, py, true, seed(x, y));
     else if (t === RT.TABLE_R) studyTable(c, o, py, false, seed(x, y));
     else if (t === RT.SCREEN) screen(c, o, py);
-    else if (t === RT.SOFA) sofa(c, o, py, at(x - 1, y) !== RT.SOFA, at(x + 1, y) !== RT.SOFA);
+    else if (t === RT.SOFA) (at(x, y - 1) === RT.RUG ? sofaFacingNorth : sofa)(c, o, py, at(x - 1, y) !== RT.SOFA, at(x + 1, y) !== RT.SOFA);
+    else if (t === RT.PC) pcDesk(c, o, py, seed(x, y));
     else if (t === DT.COUNTER) counter(c, o, py, seed(x, y));
     else if (t === DT.TABLE) diningTable(c, o, py, at(x - 1, y) !== DT.TABLE, at(x + 1, y) !== DT.TABLE, seed(x, y));
     else if (t === DT.KANTIN) kantin(c, o, py, seed(x, y));

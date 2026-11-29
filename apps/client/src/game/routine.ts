@@ -9,8 +9,9 @@ import { BACK_ON_SUNDAY, BUS_BOARDING, CARSI_START, npcIsEvci, weekday } from '.
 export type Indoors = 'dorm' | 'yemekhane' | 'egitim' | 'spor' | 'kutuphane' | 'cemiyet' | 'revir' | 'away';
 /** outdoors: their age group's lawn, the square in front of the school, their evening spot around the dorms, or lined up at the flag */
 export type Outdoors = 'lawn' | 'school' | 'plaza' | 'ceremony' | 'pe';
-/** `spot`: where in the dorm they are of an evening: on the sofa in front of the TV, or queueing for the payphone */
-export interface Activity { in?: Indoors; out?: Outdoors; spot?: 'tv' | 'phone' }
+/** `spot`: where in the dorm they are of an evening: on the sofa in front of the TV, at a computer, or queueing for a
+ *  payphone */
+export interface Activity { in?: Indoors; out?: Outdoors; spot?: 'tv' | 'phone' | 'pc' }
 
 export interface RoutineClock {
   day: number;
@@ -158,9 +159,11 @@ function planned(def: NpcDef, c: RoutineClock): Activity {
   if (m < d0) return free;
   // (those just back from the weekend have eaten at home)
   if (m < d0 + 25 + u('eat') * 10 && !(evci && wd === 6)) return { in: 'yemekhane' };
-  // between study time and bed a few stay in: some on the sofa watching TV, some queueing to ring home (a while)
+  // between study time and bed a few stay in: some on the sofa watching TV, some at the computers, some queueing to ring
+  // home (a while)
   if (m >= PLAZA_START) {
     if (roll(`${def.id}tv${c.day}`) < 0.25) return { in: 'dorm', spot: 'tv' };
+    if (roll(`${def.id}pc${c.day}`) < 0.2) return { in: 'dorm', spot: 'pc' };
     const call = PLAZA_START + 5 + roll(`${def.id}callAt${c.day}`) * 60;
     if (roll(`${def.id}phone${c.day}`) < 0.2 && m >= call && m < call + 25) return { in: 'dorm', spot: 'phone' };
   }

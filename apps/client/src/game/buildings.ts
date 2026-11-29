@@ -1294,6 +1294,44 @@ export function mateLockerPanel(ctx: GameCtx): PanelView {
   };
 }
 
+/** the computers at the far end of the dorm hall: a little time online, or a game (not at study time, not after lights out) */
+export function pcPanel(ctx: GameCtx): PanelView {
+  const phase = phaseOf(ctx.clock.minutes, ctx.clock.day);
+  const locked = phase === 'etut' ? T(`${belletmenName(ctx)}: "Etütte bilgisayar yok, derse dön!"`, `${belletmenName(ctx)}: "No computers during study time, back to work!"`)
+    : phase === 'night' ? T('Işıklar söndü; bilgisayarlar kapalı.', 'Lights are out; the computers are off.') : undefined;
+  return {
+    title: T('Bilgisayarlar', 'Computers'), sub: T('Hol', 'The hall'), status: status(ctx),
+    rooms: [{
+      id: 'pc', name: T('Bilgisayar', 'Computer'), note: T('Üç eski bilgisayar, vızıldayan kasalar. Akşamları önlerinde hep biri olur.', 'Three old computers with humming towers. Of an evening there is always someone at them.'),
+      actions: [{
+        id: 'browse', label: T('💻 İnternette gezin', '💻 Browse the internet'), hint: T('30 dk · +4 moral · −2 enerji', '30 min · +4 mood · −2 energy'),
+        locked,
+        run: () => {
+          const finds = [
+            T('Ödev için bir şey aradın, sonunda kedi videoları izlerken buldun kendini.', 'You looked something up for homework and ended up watching cat videos.'),
+            T('Sevdiğin grubun yeni şarkısını dinledin.', 'You listened to your favourite band\'s new song.'),
+            T('Memleketinin hava durumuna baktın; orada da yağmur yağıyormuş.', "You checked the weather back home; it's raining there too."),
+          ];
+          ctx.panel.close();
+          ctx.advance(30, { label: T('💻 İnternette geziniyorsun', '💻 Browsing the internet') });
+          ctx.gain({ mood: 4, energy: -2 });
+          ctx.toast(`💻 ${finds[Math.floor(Math.random() * finds.length)]} +4 ${T('moral', 'mood')}`, 'good');
+        },
+      }, {
+        id: 'game', label: T('🎮 Oyun oyna', '🎮 Play a game'), hint: T('30 dk · +6 moral · −3 enerji', '30 min · +6 mood · −3 energy'),
+        locked,
+        run: () => {
+          nudge(ctx, { ambition: -1 });
+          ctx.panel.close();
+          ctx.advance(30, { label: T('🎮 Oyun oynuyorsun', '🎮 Playing a game') });
+          ctx.gain({ mood: 6, energy: -3 });
+          ctx.toast(T('🎮 Bir level daha derken yarım saat geçti. +6 moral', '🎮 "Just one more level" took half an hour. +6 mood'), 'good');
+        },
+      }],
+    }],
+  };
+}
+
 export function tvPanel(ctx: GameCtx): PanelView {
   const phase = phaseOf(ctx.clock.minutes, ctx.clock.day);
   return {
