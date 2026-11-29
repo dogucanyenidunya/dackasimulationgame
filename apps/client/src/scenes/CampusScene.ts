@@ -4325,6 +4325,10 @@ export class CampusScene extends Phaser.Scene {
     if (!this.hud) return;
     const c = this.mc();
     const m = trackedMission(c);
+    // the year is over and every main mission done: the congratulations notice, with the report card a click away
+    const st = this.save.state;
+    const allDone = st.yearDone && MISSIONS.every((x) => x.kind !== 'main' || statusOf(x, c) === 'done');
+    this.hud.setYearDone(allDone ? grade(st.year) : null, () => this.showYearEnd(true));
     if (!m) { this.target = null; this.hud.setTracker(null); return; }
     const o = nextObjective(m, c);
     const ids = o?.targets?.(c) ?? [];
@@ -4356,10 +4360,13 @@ export class CampusScene extends Phaser.Scene {
     this.hud.setTracker(trackerHtml(m, c, where));
   }
 
-  private showYearEnd() {
+  /** the report card; `again` when it's opened from the notice afterwards (nothing to check or save then) */
+  private showYearEnd(again = false) {
+    if (again && this.blocked()) return;
     const st = this.save.state;
     const ch = this.save.character;
-    this.checkMissions();
+    if (!again) this.checkMissions();
+    this.player.setVelocity(0, 0);
     const avgs = SUBJECTS.map((s) => ({ s, a: average(st.school.scores[s.id]) ?? 0 }));
     const gpa = Math.round(avgs.reduce((x, y) => x + y.a, 0) / avgs.length);
     const cert = gpa >= 85 ? L({ tr: '🏅 Takdir Belgesi', en: '🏅 Certificate of Honor (Takdir)' }) : gpa >= 70 ? L({ tr: '🎖 Teşekkür Belgesi', en: '🎖 Certificate of Thanks (Teşekkür)' }) : '';
@@ -4398,7 +4405,7 @@ export class CampusScene extends Phaser.Scene {
       shareBtn.disabled = false;
     });
     this.hud.openCard(el, ['Enter', 'Escape']);
-    this.persist();
+    if (!again) this.persist();
   }
 
   /** your profile, where you also spend development points */

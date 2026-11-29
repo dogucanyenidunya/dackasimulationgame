@@ -46,7 +46,7 @@
 #hud .hud-buttons button:hover { background: linear-gradient(180deg, #27374f, #1a2638); border-color: var(--p-gold-hi); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 10px rgba(240, 214, 154, 0.25); }
 
 /* ---------- prompts, banners, the countdown, chat ---------- */
-#hud :is(.hud-prompt, .hud-banner, .hud-countdown) {
+#hud :is(.hud-prompt, .hud-banner, .hud-countdown, .hud-done) {
   color: #f6eedb; border-radius: 2px;
   background: linear-gradient(180deg, rgba(26, 37, 54, 0.94), rgba(14, 20, 30, 0.94));
   border: 1px solid rgba(201, 163, 86, 0.6);

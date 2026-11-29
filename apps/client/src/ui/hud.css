@@ -748,3 +748,18 @@ body.touch .collapse-btn { padding: 6px 8px; font-size: 15px; top: 2px; right: 2
 .yearend-btns { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; }
 .yearend-card .share-note { font-size: 13px; color: var(--p-mute, #8a9195); min-height: 0; margin: 0 0 8px; }
 .yearend-card .share-note:empty { display: none; }
+
+/* the end-of-year notice: at the top, moved down under a strip (lights out, sleeping…) and hidden behind popups */
+.hud-done { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: auto; text-align: center; padding: 12px 18px 14px; width: max-content; max-width: min(460px, calc(100vw - 24px)); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hud-done.hidden { display: none; }
+.hud-countdown:not(.hidden) ~ .hud-done, .hud-banner:not(.hidden) ~ .hud-done { top: 104px; }
+.hud-done .hd-title { font-family: var(--p-title); font-weight: 700; font-size: 17px; color: var(--p-gold-hi, #f0d69a); letter-spacing: 0.02em; }
+.hud-done .hd-text { font-size: 13.5px; line-height: 1.45; color: var(--p-ink, #e8e1d0); }
+.hud-done button { margin-top: 6px; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 14px; color: var(--p-ink, #e8e1d0); border-radius: 2px; background: linear-gradient(180deg, var(--p-raise, #1f2c40), #162132); border: 1px solid rgba(201, 163, 86, 0.5); cursor: pointer; }
+.hud-done button:hover { border-color: var(--p-gold-hi, #f0d69a); }
+#hud:has(> .overlay:not(.hidden), > .dilemma-wrap, > .match-overlay) .hud-done { display: none; }
+.hud-toasts { z-index: 4; }
+/* where the clock card and the minimap leave no room at the top, the notice sits above the interaction prompt */
+@media (max-width: 1100px) {
+  .hud-done, .hud-countdown:not(.hidden) ~ .hud-done, .hud-banner:not(.hidden) ~ .hud-done { top: auto; bottom: 150px; }
+}

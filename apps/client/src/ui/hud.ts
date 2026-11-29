@@ -367,6 +367,7 @@ export class Hud {
       <div class="hud-toasts"></div>
       <div class="hud-prompt hidden"></div>
       <div class="hud-banner hidden"><span></span><button type="button" class="secondary"></button></div>
+      <div class="hud-done hidden"><div class="hd-title"></div><div class="hd-text"></div><button type="button"></button></div>
       <div class="chat hidden">
         <div class="chat-log"></div>
         <form class="chat-form hidden"><input type="text" maxlength="140" id="chat-input" autocomplete="off"><button type="submit" class="primary">↵</button></form>
@@ -656,6 +657,18 @@ export class Hud {
     // once everything is found, the counter goes (the mission in the missions page keeps the record)
     this.discovery.classList.toggle('hidden', found >= total);
     this.discovery.innerHTML = `${t('discovered')}: <b>${found}/${total}</b><div class="bar"><span style="width:${(found / total) * 100}%"></span></div>`;
+  }
+
+  /** the notice once the school year is over and every mission is done, with a button to see the report card again */
+  setYearDone(gradeNo: number | null, onReport?: () => void) {
+    const el = this.root.querySelector('.hud-done') as HTMLElement;
+    el.classList.toggle('hidden', gradeNo === null);
+    if (gradeNo === null) return;
+    el.querySelector('.hd-title')!.textContent = L({ tr: `🎓 Tebrikler, ${gradeNo}. sınıfı tamamladın!`, en: `🎓 Congratulations, you finished Grade ${gradeNo}!` });
+    el.querySelector('.hd-text')!.textContent = L({ tr: `Şimdi ${gradeNo + 1}. sınıf başlayana kadar istediğini yapabilirsin.`, en: `Now you can do whatever you like until Grade ${gradeNo + 1} begins.` });
+    const b = el.querySelector('button') as HTMLButtonElement;
+    b.textContent = `📜 ${L({ tr: 'Karneni tekrar görüntüle', en: 'See your report card again' })}`;
+    b.onclick = () => onReport?.();
   }
 
   /** a status strip at the top (sleeping, waiting for friends…), with an optional button */
