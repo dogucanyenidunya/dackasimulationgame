@@ -1,10 +1,15 @@
-// Levels and development points, the Mount & Blade way: every 200 XP you earn is a level. Each level gives you a point
+// Levels and development points, the Mount & Blade way: the first level takes 200 XP and each one after it 50% more
+// (200, 300, 450, 680…). Each level gives you a point
 // to put into one of your attributes (+2, never past this grade's ceiling), and every third level a perk. Spending
 // never takes XP away: XP still counts towards the end of the year as before.
 import type { Text } from '../i18n';
 import type { AttrId } from '../content/character';
 
-export const XP_PER_LEVEL = 200;
+/** XP the first level takes; each level after it takes LEVEL_GROWTH times the one before (to the nearest 10) */
+export const XP_FIRST_LEVEL = 200;
+export const LEVEL_GROWTH = 1.5;
+/** XP it takes to go from level n to n + 1 */
+export const xpForLevel = (n: number) => Math.round((XP_FIRST_LEVEL * LEVEL_GROWTH ** n) / 10) * 10;
 /** what one development point adds to an attribute */
 export const ATTR_STEP = 2;
 /** a perk every this many levels */
@@ -34,9 +39,17 @@ export interface Growth {
 }
 
 export const newGrowth = (): Growth => ({ earned: 0, attrSpent: 0, perks: [] });
-export const levelOf = (g: Growth) => Math.floor(g.earned / XP_PER_LEVEL);
-/** XP into the current level (0 to XP_PER_LEVEL − 1) */
-export const levelProgress = (g: Growth) => g.earned - levelOf(g) * XP_PER_LEVEL;
+/** the level, and the XP into it */
+function climb(g: Growth): { level: number; into: number } {
+  let level = 0, left = g.earned;
+  while (left >= xpForLevel(level)) { left -= xpForLevel(level); level++; }
+  return { level, into: left };
+}
+export const levelOf = (g: Growth) => climb(g).level;
+/** XP into the current level (0 to levelNeed − 1) */
+export const levelProgress = (g: Growth) => climb(g).into;
+/** XP the current level takes in all */
+export const levelNeed = (g: Growth) => xpForLevel(levelOf(g));
 export const attrPoints = (g: Growth) => Math.max(0, levelOf(g) - g.attrSpent);
 export const perkPoints = (g: Growth) => Math.max(0, Math.floor(levelOf(g) / PERK_EVERY) - g.perks.length);
 export const hasPerk = (st: { growth: Growth }, id: PerkId) => st.growth.perks.includes(id);

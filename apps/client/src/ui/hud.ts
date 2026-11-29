@@ -7,7 +7,7 @@ import { isTouch, onTouchMode } from './touch';
 import {
   ATTRS, mixLabel, traitMix, type AttrId, type CharacterData,
 } from '../content/character';
-import { ATTR_STEP, PERKS, XP_PER_LEVEL, attrPoints, levelOf, levelProgress, perkPoints, type PerkId } from '../game/growth';
+import { ATTR_STEP, PERKS, XP_FIRST_LEVEL, attrPoints, levelNeed, levelOf, levelProgress, perkPoints, type PerkId } from '../game/growth';
 import { SUBJECTS, YEAR1_XP, attrCap, average, behaviorGrade, grade, type AxisId, type PlayerState } from '../game/state';
 import { SECRETS, SECRET_AT } from '../game/secrets';
 import { AXES } from '../game/dilemmas';
@@ -787,9 +787,9 @@ export class Hud {
           ${grades}`,
         growth: `
           <div class="field-label">⭐ ${L({ tr: 'Gelişim', en: 'Development' })} · ${L({ tr: 'Seviye', en: 'Level' })} ${levelOf(g)}</div>
-          <div class="lvl-line"><div class="attr-bar lvl"><i style="width:${(levelProgress(g) / XP_PER_LEVEL) * 100}%"></i></div><span>${levelProgress(g)}/${XP_PER_LEVEL} XP</span></div>
+          <div class="lvl-line"><div class="attr-bar lvl"><i style="width:${(levelProgress(g) / levelNeed(g)) * 100}%"></i></div><span>${levelProgress(g)}/${levelNeed(g)} XP</span></div>
           <div class="sum-row"><span>${L({ tr: 'Gelişim puanı', en: 'Development points' })}</span><b class="${pts ? 'pts-on' : ''}">${pts}</b></div>
-          <div class="grow-help">${L({ tr: `Her ${XP_PER_LEVEL} XP bir seviye: bir özelliğine +${ATTR_STEP} ver (bu yılın sınırı ${cap}). Her 3 seviyede bir yetenek seçersin. XP'n azalmaz.`, en: `Every ${XP_PER_LEVEL} XP is a level: give one attribute +${ATTR_STEP} (this year's ceiling is ${cap}). Every 3 levels you pick a perk. Your XP doesn't go down.` })}</div>
+          <div class="grow-help">${L({ tr: `İlk seviye ${XP_FIRST_LEVEL} XP, sonrakilerin her biri bir öncekinden %50 fazla. Her seviyede bir özelliğine +${ATTR_STEP} ver (bu yılın sınırı ${cap}). Her 3 seviyede bir yetenek seçersin. XP'n azalmaz.`, en: `The first level takes ${XP_FIRST_LEVEL} XP, each one after it 50% more. Every level, give one attribute +${ATTR_STEP} (this year's ceiling is ${cap}). Every 3 levels you pick a perk. Your XP doesn't go down.` })}</div>
           ${ATTRS.map(attrRow).join('')}
           <div class="field-label" style="margin-top:12px">${L({ tr: 'Yetenekler', en: 'Perks' })} · ${g.perks.length}/${PERKS.length}${perkPts ? ` · <span class="pts-on">${L({ tr: `${perkPts} seçim hakkın var`, en: `${perkPts} to pick` })}</span>` : ''}</div>
           ${PERKS.map(perkRow).join('')}
