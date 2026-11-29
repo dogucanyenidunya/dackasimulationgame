@@ -161,9 +161,11 @@ function planned(def: NpcDef, c: RoutineClock): Activity {
   if (m < d0 + 25 + u('eat') * 10 && !(evci && wd === 6)) return { in: 'yemekhane' };
   // between study time and bed a few stay in: some on the sofa watching TV, some at the computers, some queueing to ring
   // home (a while)
-  if (m >= PLAZA_START) {
-    if (roll(`${def.id}tv${c.day}`) < 0.25) return { in: 'dorm', spot: 'tv' };
-    if (roll(`${def.id}pc${c.day}`) < 0.2) return { in: 'dorm', spot: 'pc' };
+  // (only your classmates: they're the ones you see inside the dorm, as your roommates; everyone else stays out on the
+  // plaza, so it doesn't empty)
+  if (m >= PLAZA_START && def.kind === 'classmate') {
+    if (roll(`${def.id}tv${c.day}`) < 0.2) return { in: 'dorm', spot: 'tv' };
+    if (roll(`${def.id}pc${c.day}`) < 0.15) return { in: 'dorm', spot: 'pc' };
     const call = PLAZA_START + 5 + roll(`${def.id}callAt${c.day}`) * 60;
     if (roll(`${def.id}phone${c.day}`) < 0.2 && m >= call && m < call + 25) return { in: 'dorm', spot: 'phone' };
   }

@@ -301,7 +301,7 @@ export class CampusScene extends Phaser.Scene {
   private friendsUi: { render: () => void } | null = null;
   private friendsTimer: number | null = null;
   /** `lastPos`: when their last position came (performance.now) · `away`: paused or gone quiet · `leaving`: walking off after they left */
-  private peers = new Map<string, { sprite: Phaser.GameObjects.Sprite; label: Phaser.GameObjects.Text; profile: PeerProfile; tx: number; ty: number; dir: number; moving: boolean; lying: boolean; room: string; seen: boolean; lastPos: number; away: boolean; leaving: Leaving | null }>();
+  private peers = new Map<string, { sprite: Phaser.GameObjects.Sprite; label: Phaser.GameObjects.Text; profile: PeerProfile; tx: number; ty: number; dir: number; moving: boolean; lying: boolean; room: string; seen: boolean; lastPos: number; away: boolean; leaving: Leaving | null; offTime?: boolean; onClock?: boolean }>();
   /** which walkable interior you're in, if any */
   private room: 'dorm' | 'class' | 'dining' | 'library' | null = null;
   private diners: Phaser.Physics.Arcade.Sprite[] = [];
@@ -849,6 +849,9 @@ export class CampusScene extends Phaser.Scene {
         if (peer.away) showAway(peer, false, () => this.labelPeer(p.id));
         const moved = peer.room !== p.room; // (into or out of somewhere: no gliding across the map)
         peer.tx = p.x * TILE; peer.ty = p.y * TILE; peer.dir = p.dir; peer.moving = p.moving; peer.lying = p.lying === true; peer.room = p.room;
+        // (on another time than you: picked out on their name tag)
+        const off = typeof p.wk === 'number' && this.synced() ? Math.abs(((p.wk - (weekdayOf(this.save.clock.day) * 1440 + this.save.clock.minutes)) % 10080 + 15120) % 10080 - 5040) > 30 : false;
+        if (off !== peer.offTime) { peer.offTime = off; peer.onClock = p.on; this.labelPeer(p.id); }
         if (!peer.seen || moved) { peer.sprite.setPosition(peer.tx, peer.ty); peer.seen = true; }
       },
       onChat: (id, name, text) => { this.hud.addChatLine(name, text); this.bubbleAbove(this.peers.get(id)?.sprite, text); },
@@ -949,6 +952,8 @@ export class CampusScene extends Phaser.Scene {
     if (!peer || peer.leaving) return;
     const friend = this.friends.get(id)?.status === 'accepted';
     if (peer.away) { peer.label.setText(`💤 ${peer.profile.name}`); return; }
+    // on another time of day than the campus: still in their registration days, or on an old version of the game
+    if (peer.offTime) { peer.label.setText(`🕒 ${peer.profile.name} · ${L(peer.onClock === false ? { tr: 'kayıt günlerinde', en: 'registering' } : { tr: 'farklı saatte', en: 'another time' })}`).setColor('#c8c8c8'); return; }
     peer.label.setText(`${friend ? '★' : '●'} ${peer.profile.name}`).setColor(friend ? '#ffe08a' : '#a8e6b0');
   }
 
@@ -1010,7 +1015,8 @@ export class CampusScene extends Phaser.Scene {
   private updatePeers(time: number) {
     if (!this.mp) return;
     const moving = (this.player.body?.velocity.length() ?? 0) > 1;
-    this.mp.sendPos({ x: this.player.x / TILE, y: this.player.y / TILE, dir: this.dir, moving, room: this.roomKey(), lying: this.player.getData('inBed') === true }, time);
+    const c = this.save.clock;
+    this.mp.sendPos({ x: this.player.x / TILE, y: this.player.y / TILE, dir: this.dir, moving, room: this.roomKey(), lying: this.player.getData('inBed') === true, wk: weekdayOf(c.day) * 1440 + c.minutes, on: this.synced() }, time);
     const here = this.roomKey();
     const now = performance.now();
     for (const [id, peer] of this.peers) {
@@ -5059,7 +5065,10 @@ export class CampusScene extends Phaser.Scene {
     // the registration days stay on your own clock; the moment you're registered you join the campus clock (at the
     // campus's own weekday and time, a few days on in your calendar if need be), so you never see the others at another
     // time of day (waiting for your own first Monday morning left new players a day apart from everyone else)
-    return this.net !== null && this.settled();
+    // (and if, somehow, registration never closed, the campus clock takes over once its time is up anyway)
+    const c = this.save.clock;
+    const past = c.day > RUSH_DAYS || (c.day === RUSH_DAYS && c.minutes >= RUSH_END);
+    return this.net !== null && (this.settled() || past);
   }
 
   /** the campus time in your own day numbers */

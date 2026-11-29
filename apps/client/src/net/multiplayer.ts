@@ -12,7 +12,8 @@ export interface PeerAct { icon: string; tr: string; en: string }
 
 export interface PeerProfile { id: string; name: string; look: CharacterLook; grade: number; gender: 'girl' | 'boy'; spots?: Spots; since?: number }
 /** lying: asleep in bed (older versions of the game don't send it) */
-export interface PeerPos { id: string; x: number; y: number; dir: number; moving: boolean; room: string; lying?: boolean }
+/** wk: where in the week their clock is (minutes since Monday 00:00), on: on the campus clock (both left out by older builds) */
+export interface PeerPos { id: string; x: number; y: number; dir: number; moving: boolean; room: string; lying?: boolean; wk?: number; on?: boolean }
 
 type Handlers = {
   onJoin?: (p: PeerProfile) => void;
@@ -120,7 +121,7 @@ export class Multiplayer {
   /** sends your position at most ~5 times a second, and only when something changed */
   sendPos(p: Omit<PeerPos, 'id'>, now: number) {
     if (!this.channel) return;
-    const key = `${Math.round(p.x * 4)}|${Math.round(p.y * 4)}|${p.dir}|${p.moving}|${p.room}|${!!p.lying}`;
+    const key = `${Math.round(p.x * 4)}|${Math.round(p.y * 4)}|${p.dir}|${p.moving}|${p.room}|${!!p.lying}|${p.on}`;
     if (key === this.lastKey && now - this.lastSent < 3000) return; // heartbeat every 3 s while idle
     if (now - this.lastSent < 200) return;
     this.lastKey = key;
