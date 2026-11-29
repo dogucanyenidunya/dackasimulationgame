@@ -1458,6 +1458,30 @@ export class CampusScene extends Phaser.Scene {
     return this.lessonsOn() && this.currentLesson()?.subject === 'beden';
   }
 
+  /** a PE lesson you haven't had yet: you can go straight out to it from the classroom */
+  private peToGo(): boolean {
+    const les = this.currentLesson();
+    return !!les && this.peNow() && !this.save.state.school.attended.includes(`${this.save.clock.day}-${les.p.id}`);
+  }
+
+  /** out to the PE lesson in one go, the way the class walks out together: from the classroom to the sports hall's
+   *  side of the pitch, beside the teacher (no long walk across the campus while the lesson runs) */
+  private goToPe() {
+    this.player.setVelocity(0, 0);
+    this.screenFade(() => {
+      if (this.room) { this.room = null; this.tray = null; this.trayAt = null; }
+      const [x, y] = this.walkable(74, 26.5);
+      this.player.setPosition((x + 0.5) * TILE, (y + 0.5) * TILE).setVelocity(0, 0);
+      this.dir = DIRS.right;
+      this.player.setFrame(this.dir * 3);
+      this.setCameraArea();
+      this.cameras.main.fadeIn(280, 10, 14, 20);
+      this.lastTile = { x: -1, y: -1 };
+      this.persist();
+      this.hud.toast(L({ tr: `⚽ Sahadasın. ${TEACHERS.beden.name} yanında: derse başlamak için onunla konuş.`, en: `⚽ You're on the pitch. ${TEACHERS.beden.name} is right here: talk to them to start the lesson.` }));
+    });
+  }
+
   /** out on the football pitch or the basketball court beside it */
   private onPeGround(): boolean {
     return !this.room && inPeArea(this.player.x / TILE, this.player.y / TILE);
@@ -1497,7 +1521,7 @@ export class CampusScene extends Phaser.Scene {
       const late = this.save.clock.minutes - les.p.start;
       const now = lessonNow(this.gameCtx());
       if (this.save.state.school.attended.includes(`${this.save.clock.day}-${les.p.id}`)) { /* you've had this lesson */ }
-      else if (les.subject === 'beden') this.hud.toast(L({ tr: `Bugün Beden Eğitimi var: sınıf sahada! ${les.teacher.name} futbol sahasında bekliyor.`, en: `It's PE today: the class is outside! ${les.teacher.name} is waiting on the football pitch.` }));
+      else if (les.subject === 'beden') this.hud.toast(L({ tr: `Bugün Beden Eğitimi var: sınıf sahada! E ile spor salonuna git, ${les.teacher.name} orada bekliyor.`, en: `It's PE today: the class is outside! Press E to go to the sports hall; ${les.teacher.name} is waiting there.` }));
       else if (this.save.state.sick) this.hud.toast(L({ tr: `${les.teacher.name}: "Hastasın sen! Seni derse alamam, doğru Revir'e git."`, en: `${les.teacher.name}: "You're ill! I can't have you in class. Go straight to the infirmary."` }));
       else if (now?.late && !now.slip) this.hud.toast(L({ tr: `${les.teacher.name}: "${late} dakika geç kaldın! Önce müdür yardımcısından geç kâğıdı al." (kapıdan koridora çık)`, en: `${les.teacher.name}: "You're ${late} minutes late! Get a late slip from the deputy head first." (go out to the corridor)` }));
       else this.hud.toast(L({ tr: `${sname} dersi · ${les.teacher.name}. Sırana otur!`, en: `${sname} with ${les.teacher.name}. Take your seat!` }));
@@ -1576,6 +1600,8 @@ export class CampusScene extends Phaser.Scene {
   private classThingNear(): { id: string; label: string; npc?: NpcDef } | null {
     const px = this.player.x / TILE - CLASS_OX, py = this.player.y / TILE + 0.3;
     const near = (x: number, y: number, r = 1.3) => Math.hypot(px - (x + 0.5), py - (y + 0.5)) < r;
+    // PE: the class is out on the pitch; one press takes you there with them
+    if (this.peToGo()) return { id: 'pe', label: L({ tr: '⚽ Spor salonuna git', en: '⚽ Go to the sports hall' }) };
     // places and things first: when the bell goes everyone heads for the door, and they mustn't stand between you and it
     if (CLASS_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Koridora çık', en: 'Go to the corridor' }) };
     if (near(this.spots.seat[0], this.spots.seat[1] + 0.8)) return { id: 'desk', label: L({ tr: 'Sırana otur', en: 'Sit at your desk' }) };
@@ -1599,6 +1625,7 @@ export class CampusScene extends Phaser.Scene {
     const ctx = this.gameCtx();
     const tch = this.classTeacher();
     switch (th.id) {
+      case 'pe': this.goToPe(); break;
       case 'desk': this.panel.open(() => egitim(ctx, 'desk')); break;
       case 'exit': this.panel.open(() => egitim(ctx, 'corridor')); break;
       case 'teacher':
@@ -3059,6 +3086,8 @@ export class CampusScene extends Phaser.Scene {
     // places come before people: on a door's step, by a spot or at the gate, that wins over anyone loitering beside it
     // (step off it to talk to them)
     const onDoor = !!this.findNearDoor();
+    // at the Eğitim Binası's door in a PE lesson: straight out to the class on the pitch
+    if (this.findNearDoor()?.id === 'egitim' && this.peToGo()) { this.nearDoor = undefined; this.hud.setPrompt(L({ tr: 'E — ⚽ Spor salonuna git', en: 'E — ⚽ Go to the sports hall' })); return; }
     const spot = onDoor ? null : this.outdoorSpot();
     if (spot) { this.nearDoor = undefined; this.hud.setPrompt(`E — ${spot.label}`); return; }
     if (!onDoor && this.nearGate()) { this.nearDoor = undefined; this.hud.setPrompt(L({ tr: 'E — Ana Kapı', en: 'E — Main gate' })); return; }
@@ -3243,6 +3272,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.room === 'dorm') { this.interactRoom(); return; }
     const peSpot = this.peNow() ? this.outdoorSpot() : null;
     if (peSpot) { this.player.setVelocity(0, 0); peSpot.open(); return; }
+    if (this.findNearDoor()?.id === 'egitim' && this.peToGo()) { this.goToPe(); return; }
     // places come before people: a door, a spot or the gate wins over anyone standing beside it
     const spot = this.findNearDoor() ? null : this.outdoorSpot();
     if (spot) { this.player.setVelocity(0, 0); spot.open(); return; }
