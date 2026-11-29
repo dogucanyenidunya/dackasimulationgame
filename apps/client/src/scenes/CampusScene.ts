@@ -13,6 +13,7 @@ import {
 import { L, t, getLang, onLangChange } from '../i18n';
 import { Hud } from '../ui/hud';
 import { timetableCard } from '../ui/timetable';
+import { watchForNewVersion } from '../net/version';
 import { caretakerName, caretakerOf, caretakerTo, isCici, setCaretaker } from '../content/caretaker';
 import { LIBRARIAN_AT, LIB_DESK, LIB_EXIT, LIB_H, LIB_OX, LIB_SPAWN, LIB_W, READING_TABLES, STACKS, buildLibrary } from '../content/library';
 import { shareReportCard } from '../ui/reportShare';
@@ -858,6 +859,18 @@ export class CampusScene extends Phaser.Scene {
     });
     const ok = await this.mp.connect();
     if (!ok) { this.hud.toast(L({ tr: 'Çevrimiçi bağlantı kurulamadı; tek başına oynuyorsun.', en: "Couldn't connect online; you're playing solo." })); this.mp = null; return; }
+    // players on the old clock are in the old channel and can't see this one: ask them (in their chat) to reload
+    void this.mp.tellOldWorlds(['world-1'], 'Oyunun yeni sürümü çıktı: kampüs saatin diğerlerinden farklı. Lütfen sayfayı yenile (F5). / A new version is out: please reload.');
+    // a newer build going live while you play: online everyone has to be on the same clock, so it asks you to reload
+    watchForNewVersion(() => {
+      this.persist();
+      this.hud.showModal({
+        title: L({ tr: 'Yeni sürüm yayında', en: 'A new version is out' }),
+        body: L({ tr: 'Oyunun yeni bir sürümü yayınlandı. Kampüs saatiyle ve diğer oyuncularla aynı zamanda kalmak için sayfayı yenile. İlerlemen kayıtlı.', en: 'A new version of the game is out. Reload to stay on the same campus time as everyone else. Your progress is saved.' }),
+        button: L({ tr: 'Yenile', en: 'Reload' }),
+        onClose: () => { this.persist(); window.location.reload(); },
+      });
+    });
     this.hud.enableChat();
     this.touch?.enableChat();
     this.hud.onChatSend = (text) => { this.mp?.chat(text); this.hud.addChatLine(ch.first, text, true); this.bubbleAbove(this.player, text); };

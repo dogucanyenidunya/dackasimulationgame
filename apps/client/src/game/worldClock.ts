@@ -8,6 +8,9 @@ import { LATEST_LIGHTS_OUT, PERIODS, WAKE_UP, WEEKEND_FROM, WEEKEND_TO } from '.
 export const MS_PER_MIN_DAY = 80_000 / 60;
 export const MS_PER_MIN_NIGHT = 50_000 / (8.5 * 60);
 
+/** which campus clock this build runs: players on different ones must not share a world (their times would differ) */
+export const CLOCK_VERSION = 2;
+
 /** on school days the lessons themselves run faster than the rest of the day: a lesson takes about 40 real seconds */
 export const LESSON_SPEED = 1.6;
 

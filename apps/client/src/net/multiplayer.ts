@@ -1,5 +1,6 @@
 // Live campus: everyone online in the same world sees each other move, chat and react.
 // Supabase Realtime: presence = who is here (name + look), broadcast = movement, chat and emotes.
+import { CLOCK_VERSION } from '../game/worldClock';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { CharacterLook } from '../art/textures';
 import { sb } from './supabase';
@@ -56,7 +57,8 @@ export class Multiplayer {
 
   constructor(private me: PeerProfile, private h: Handlers) {}
 
-  async connect(world = 'world-1') {
+  // (one world per campus clock: a build still on the old clock can't meet one on the new)
+  async connect(world = `world-${CLOCK_VERSION}`) {
     const c = sb();
     if (!c) return false;
     const ch = c.channel(world, { config: { presence: { key: this.me.id }, broadcast: { self: false } } });
@@ -147,6 +149,26 @@ export class Multiplayer {
   /** tells another player (if they're online) to look at their friends list again */
   nudgeFriend(to: string, kind: FriendNudge) {
     void this.channel?.send({ type: 'broadcast', event: 'friend', payload: { to, from: this.me.id, kind } });
+  }
+
+  /** players still on an older build (another clock, another channel) only understand chat: tell them there, every few
+   *  minutes while any of them is about, to reload. Watching that channel doesn't put you in it (no presence of yours). */
+  async tellOldWorlds(oldWorlds: string[], text: string) {
+    const c = sb();
+    if (!c) return;
+    for (const world of oldWorlds) {
+      const ch = c.channel(world, { config: { broadcast: { self: false } } });
+      let anyone = false;
+      ch.on('presence', { event: 'sync' }, () => { anyone = Object.keys(ch.presenceState()).length > 0; });
+      const say = () => { if (anyone) void ch.send({ type: 'broadcast', event: 'chat', payload: { id: 'daçka', name: 'Daçka', text: text.slice(0, 140) } }); };
+      ch.subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return;
+        window.setTimeout(say, 4000);
+        const t = window.setInterval(say, 5 * 60_000);
+        // (an hour is plenty: by then the old tabs are reloaded or closed)
+        window.setTimeout(() => { window.clearInterval(t); void c.removeChannel(ch); }, 60 * 60_000);
+      });
+    }
   }
 
   /** you're closing the game */
