@@ -175,7 +175,7 @@ function parti(ctx: GameCtx): Dilemma {
   const asked = known[0];
   return {
     title: { tr: '🎶 İlk parti', en: '🎶 The first party' },
-    intro: { tr: 'Karne töreninden sonra Kapalı Saha\'da okulun ilk partisi var. Bütün gün herkes aynı şeyi konuştu: halay ve ilk dans için kim kiminle eş olacak?', en: 'After the report card ceremony there\'s the school\'s first party in the Kapalı Saha. All day everyone has talked about one thing: who will be whose partner for the halay and the first dance?' },
+    intro: { tr: 'Karne töreninden sonra Lokal\'de okulun ilk partisi var. Bütün gün herkes aynı şeyi konuştu: halay ve ilk dans için kim kiminle eş olacak?', en: 'After the report card ceremony there\'s the school\'s first party in the Lokal. All day everyone has talked about one thing: who will be whose partner for the halay and the first dance?' },
     question: { tr: 'Sen ne yaparsın?', en: 'What do you do?' },
     who: asked,
     choices: [

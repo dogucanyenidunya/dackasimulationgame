@@ -743,3 +743,8 @@ body.touch .collapse-btn { padding: 6px 8px; font-size: 15px; top: 2px; right: 2
 .overlay.modal > .card.profile-card .tabs button,
 .overlay.modal > .card.profile-card .tabs button:hover:not(:disabled) { border: none; border-radius: 0; background: none; box-shadow: none; }
 .overlay.modal > .card.profile-card .tabs { flex-wrap: nowrap; }
+
+/* the report card's buttons: share on the left, close on the right */
+.yearend-btns { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.yearend-card .share-note { font-size: 13px; color: var(--p-mute, #8a9195); min-height: 0; margin: 0 0 8px; }
+.yearend-card .share-note:empty { display: none; }

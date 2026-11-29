@@ -12,6 +12,7 @@ import {
 } from '../art/textures';
 import { L, t, getLang, onLangChange } from '../i18n';
 import { Hud } from '../ui/hud';
+import { shareReportCard } from '../ui/reportShare';
 import { sfx } from '../audio';
 import { bushSpots, frontAt, makeBuildingArt, makeShadowArt, type BuildingArt } from '../art/buildingArt';
 import { CABIN_SIZE, GATE_LEAF_SIZE, PYRAMID_SIZE, SOUTH_FACE, TRIBUNE_LIFT, TUNNEL_ARCH_SIZE, TUNNEL_WALL, WALL_FACE, lowWallMask, makeGatewayTextures, tribuneKey } from '../art/gateway';
@@ -4376,8 +4377,26 @@ export class CampusScene extends Phaser.Scene {
       <div class="sum-row"><span>${L({ tr: 'Kim oluyorsun', en: "Who you're becoming" })}</span><b>${(() => { const mix = traitMix(ch); return arcLine(st, mixName(mix), mixLean(mix)); })()}</b></div>
       <div class="sum-row"><span>${L({ tr: 'Arkadaşların', en: 'Your friends' })}</span><b>${friends.join(', ') || '—'}</b></div>
       <p style="line-height:1.5">${L({ tr: 'Yaz tatili başlıyor. 2. yıl (5. sınıf) bir sonraki güncellemede geliyor!', en: 'Summer break begins. Year 2 (Grade 5) arrives in a future update!' })}</p>
-      <div style="text-align:right"><button type="button" class="primary">${L({ tr: 'Harika!', en: 'Great!' })}</button></div>`;
+      <div class="share-note"></div>
+      <div class="yearend-btns"><button type="button" class="share-card">📤 ${L({ tr: 'Paylaş', en: 'Share' })}</button><button type="button" class="primary">${L({ tr: 'Harika!', en: 'Great!' })}</button></div>`;
     el.querySelector('h2')!.textContent = `${ch.first} ${ch.last}`;
+    // the card as a picture: the share sheet on a phone, a PNG download elsewhere
+    const shareBtn = el.querySelector<HTMLButtonElement>('.share-card')!, note = el.querySelector<HTMLElement>('.share-note')!;
+    shareBtn.addEventListener('click', async () => {
+      shareBtn.disabled = true;
+      try {
+        const how = await shareReportCard({
+          name: `${ch.first} ${ch.last}`, look: wornLook(ch.look, st), classLabel: st.school.classLabel, behavior: L(behaviorGrade(st.discipline)),
+          grades: avgs.map(({ s, a }) => ({ name: L(s.name), avg: a })), gpa, cert, becoming: arcLine(st, mixName(traitMix(ch)), mixLean(traitMix(ch))),
+          friends: friends.slice(),
+        });
+        note.textContent = how === 'saved' ? L({ tr: '🖼 Karnen resim olarak indirildi.', en: '🖼 Your report card was saved as a picture.' })
+          : how === 'shared' ? L({ tr: '📤 Paylaşıldı!', en: '📤 Shared!' }) : '';
+      } catch {
+        note.textContent = L({ tr: 'Resim hazırlanamadı.', en: "Couldn't make the picture." });
+      }
+      shareBtn.disabled = false;
+    });
     this.hud.openCard(el, ['Enter', 'Escape']);
     this.persist();
   }
