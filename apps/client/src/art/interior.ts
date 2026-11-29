@@ -4,7 +4,7 @@
 // The room's tile layer stays underneath, invisible, for collisions.
 import Phaser from 'phaser';
 import { TILE } from '../content/campus';
-import { RT, bedHead } from '../content/dormroom';
+import { RT, bedHead, bedShift } from '../content/dormroom';
 import { DT } from '../content/dining';
 import { ART_RES, rng } from './textures';
 
@@ -372,7 +372,7 @@ export function bakeRoom(scene: Phaser.Scene, key: string, data: number[][]): st
     const t = at(x, y), o = x * TILE, py = y * TILE;
     if (t === RT.RUG) rug(c, o, py);
     else if (t === RT.DESK) desk(c, o, py, seed(x, y));
-    else if (t === RT.BED) bed(c, o, py, seed(x, y), bedHead(x));
+    else if (t === RT.BED) bed(c, o + bedShift(x) * TILE, py, seed(x, y), bedHead(x));
     else if (t === RT.TV) tv(c, o, py);
     else if (t === RT.TABLE_L) studyTable(c, o, py, true, seed(x, y));
     else if (t === RT.TABLE_R) studyTable(c, o, py, false, seed(x, y));

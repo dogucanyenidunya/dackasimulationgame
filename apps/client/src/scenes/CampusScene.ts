@@ -47,7 +47,7 @@ import type { NetUser } from '../main';
 import { Panel, type ActionView } from '../ui/panel';
 import { attendLesson, lessonNow, pePanel, bedPanel, buildingPanel, cemilPanel, courtPanel, deskPanel, dormBestFriend, exitPanel, lockerPanel, mateLockerPanel, matePanel, npcPanel, phonePanel, playMatch, tvPanel, type GameCtx, type Gain } from '../game/buildings';
 import {
-  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, bedHead, EXIT, PHONE_QUEUE, PHONE_SPOT, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
+  BELLETMEN_ROUTE, CEMIL_IN, SEATS as DORM_SEATS, bedHead, bedShift, EXIT, PHONE_QUEUE, PHONE_SPOT, SOFA_X, SOFA_Y, MY_LOCKER, ROOM_H, ROOM_OX, ROOM_SOLID, ROOM_SPAWN, ROOM_W, TV_SPOT, buildRoom,
 } from '../content/dormroom';
 import { CLASS_EXIT, CLASS_H, CLASS_OX, CLASS_SPAWN, CLASS_W, TEACHERS, TEACHER_ROUTE, buildClassroom } from '../content/classroom';
 import { araOgun, currentMeal, eatMeal, egitim, gatePanel, timEventNow, trayLock, washHands, yemekhane, yemekhaneClosed } from '../game/buildings';
@@ -86,8 +86,10 @@ const CATCH_UP_MAX = 360;
 /** the registration weekend runs fast (it's a rush); evening study drags, so it runs at double speed too */
 const RUSH_SPEED = 4;
 const ETUT_SPEED = 2;
+/** single-player lessons run a quarter slower than the rest of the day */
+const OFFLINE_LESSON_SPEED = 0.8;
 /** a night's sleep fast-forwards in about this many real milliseconds */
-const SLEEP_MS = 10_000 / 3;
+const SLEEP_MS = 12_500 / 3; // (a quarter slower than it was)
 /** how close you have to stand to someone to talk to them (centre to centre: about a step between you) */
 const TALK_RANGE = 1.25 * TILE;
 /** how many students there are in each devre (school year); a big one splits into its friend groups when it gathers */
@@ -108,7 +110,7 @@ const BED_HEAD_X = 0.19;
 /** where a sleeper goes in the dorm bed at room tile (bx, by), and which way their head points (world px) */
 function bedPose(bx: number, by: number): { x: number; y: number; head: -1 | 1 } {
   const head = bedHead(bx);
-  return { x: (ROOM_OX + bx + 0.5 - head * BED_HEAD_X) * TILE, y: (by + BED_Y) * TILE, head };
+  return { x: (ROOM_OX + bx + 0.5 + bedShift(bx) - head * BED_HEAD_X) * TILE, y: (by + BED_Y) * TILE, head };
 }
 
 /** into bed: lying on their side as seen from above, head on the pillow (`head` −1 west, 1 east), the blanket over the
@@ -4613,7 +4615,9 @@ export class CampusScene extends Phaser.Scene {
     const c = this.save.clock;
     const night = c.minutes >= lightsOut() || c.minutes < WAKE_UP;
     const phase = phaseOf(c.minutes, c.day);
-    const speed = (this.fast ? 6 : 1) * (this.rushOn() && !night ? RUSH_SPEED : phase === 'etut' ? ETUT_SPEED : 1);
+    // (a lesson goes a quarter slower than the rest of the day)
+    const lesson = !night && this.lessonsOn() && currentPeriod(c.day, c.minutes)?.kind === 'lesson';
+    const speed = (this.fast ? 6 : 1) * (this.rushOn() && !night ? RUSH_SPEED : phase === 'etut' ? ETUT_SPEED : lesson ? OFFLINE_LESSON_SPEED : 1);
     const msPerMin = (night ? MS_PER_MIN_NIGHT : MS_PER_MIN_DAY) / speed;
     this.minuteAcc += delta;
     let changed = false;
@@ -4912,7 +4916,7 @@ export class CampusScene extends Phaser.Scene {
     // into your pyjamas, if you have them (first: changing clothes picks a fresh frame)
     if (this.save.state.school.kit && this.save.state.wardrobe.wearing !== 'pijama' && this.save.state.wardrobe.wearing !== BORROWED) { this.save.state.wardrobe.wearing = 'pijama'; this.dress(); }
     if (this.room === 'dorm') { this.dir = 0; const p = bedPose(this.spots.bed[0], this.spots.bed[1]); tuckIn(this.player, p.x, p.y, p.head); } // (face up out of the pillow)
-    this.sleepRun = { kind: 'sleep', msPerMin: Math.min(25 / 3, SLEEP_MS / toMorning), acc: 0, left: toMorning, total: toMorning, busy: false, events: this.nightEvents(toMorning) };
+    this.sleepRun = { kind: 'sleep', msPerMin: Math.min(125 / 12, SLEEP_MS / toMorning), acc: 0, left: toMorning, total: toMorning, busy: false, events: this.nightEvents(toMorning) };
     this.hud.toast(L({ tr: '😴 İyi geceler…', en: '😴 Good night…' }));
   }
 

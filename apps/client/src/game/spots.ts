@@ -37,7 +37,9 @@ export interface Claim { id: string; since: number; gender: string; spots: Spots
 export function readSpots(v: unknown): Spots {
   const pt = (p: unknown): p is Pt => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isInteger(n) && n >= 0 && n < 100);
   const s = v as Partial<Spots> | null;
-  return s && pt(s.bed) && pt(s.desk) && pt(s.seat) ? { bed: s.bed, desk: s.desk, seat: s.seat } : CLASSIC;
+  if (!(s && pt(s.bed) && pt(s.desk) && pt(s.seat))) return CLASSIC;
+  // (a bed from before the beds were moved is no bed any more)
+  return { bed: BEDS.some((b) => same(b, s.bed!)) ? s.bed : MY_BED, desk: s.desk, seat: s.seat };
 }
 
 /** a beats b: online longer (and, at the same moment, the smaller id) */

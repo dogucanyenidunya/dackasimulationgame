@@ -1,9 +1,10 @@
-// The inside of your dorm: a study room (etüt) with tables for four, and the sleeping room: three bays of six
-// bunk beds side by side, with a folding screen between each two. It lives in the same world as the campus,
+// The inside of your dorm: a study room (etüt) with tables for four, and the sleeping room: three narrow bays of six
+// beds, with a folding screen between each two; in each bay the beds stand against its walls (or screens), feet to feet
+// across the aisle. It lives in the same world as the campus,
 // placed to the right of the campus map.
 import { MAP_W, T } from './campus';
 
-export const ROOM_W = 42;
+export const ROOM_W = 34;
 export const ROOM_H = 14;
 /** world-tile offset of the room (to the right of the campus map) */
 export const ROOM_OX = MAP_W + 80; // far from the campus so a centred room never shows anything else
@@ -29,16 +30,19 @@ export const SEATS: Seat[] = TABLES.flatMap(([x, y]) => [x, x + 1].flatMap((sx) 
   .sort((a, b) => Math.hypot(a.x - MY_DESK[0], a.y - MY_DESK[1] - 1) - Math.hypot(b.x - MY_DESK[0], b.y - MY_DESK[1] - 1));
 
 /** the folding screens between the bays (room tile x); they stop short of the lockers so you can walk round them */
-export const SCREENS_X = [26, 34];
+export const SCREENS_X = [23, 28];
 export const SCREEN_Y: [number, number] = [2, 10];
-/** three bays of six: three rows of two in each, yours (west) nearest the study room (the third, east, came later:
- *  its beds come last so the first twelve keep their places) */
+/** three bays of six, four tiles wide: a column of three beds against each side and a two-tile aisle between them;
+ *  yours (west) nearest the study room */
+const BAYS = [19, 24, 29];
 export const BEDS: Array<[number, number]> = [];
-for (const bx of [20, 28, 36]) for (const y of [3, 6, 9]) for (const x of [bx, bx + 3]) BEDS.push([x, y]);
-/** the beds in a bay face each other across its aisle, feet to feet: the west column's pillows are on the west (−1),
- *  the east column's on the east (1) */
-export const bedHead = (x: number): -1 | 1 => ((x - BEDS[0][0]) % 8 === 0 ? -1 : 1);
-export const MY_BED: [number, number] = [20, 3];
+for (const bx of BAYS) for (const y of [3, 6, 9]) for (const x of [bx, bx + 3]) BEDS.push([x, y]);
+/** the beds in a bay face each other across its aisle, feet to feet, their heads against the wall or the screen
+ *  behind them: the west column's pillows are on the west (−1), the east column's on the east (1) */
+export const bedHead = (x: number): -1 | 1 => (BAYS.includes(x) ? -1 : 1);
+/** a bed against a screen is drawn pushed up to it (the screen stands in the middle of its tile), in tiles */
+export const bedShift = (x: number): number => (SCREENS_X.includes(x + bedHead(x)) ? bedHead(x) * 5 / 32 : 0);
+export const MY_BED: [number, number] = [19, 3];
 export const MY_LOCKER: [number, number] = [20, 12];
 export const TV_SPOT: [number, number] = [2, 12];
 /** the sofa in front of the TV (room tiles x, y): three seats, its back to the study tables */
@@ -51,8 +55,8 @@ export const EXIT: Array<[number, number]> = [[8, 13], [9, 13]];
 export const ROOM_SPAWN: [number, number] = [8.9, 12.2];
 /** the duty teacher walks the aisles between the tables, then up and down both bays (every leg is a straight, clear line) */
 export const BELLETMEN_ROUTE: Array<[number, number]> = [
-  [10.5, 3.2], [10.5, 11.5], [5.5, 11.5], [5.5, 3.2], [15.5, 3.2], [15.5, 7.5], [21.9, 7.5], [21.9, 11.3],
-  [29.9, 11.3], [29.9, 3.4], [29.9, 11.3], [37.9, 11.3], [37.9, 3.4], [37.9, 11.3], [21.9, 11.3], [21.9, 7.5], [15.5, 7.5], [15.5, 3.2],
+  [10.5, 3.2], [10.5, 11.5], [5.5, 11.5], [5.5, 3.2], [15.5, 3.2], [15.5, 7.5], [21, 7.5], [21, 11.3],
+  [26, 11.3], [26, 3.4], [26, 11.3], [31, 11.3], [31, 3.4], [31, 11.3], [21, 11.3], [21, 7.5], [15.5, 7.5], [15.5, 3.2],
 ];
 
 export function buildRoom(): number[][] {
@@ -68,7 +72,7 @@ export function buildRoom(): number[][] {
   const set = (x: number, y: number, t: number) => { m[y][x] = t; };
   // front wall: blackboard and windows
   for (let x = 7; x <= 12; x++) { set(x, 0, RT.BOARD); set(x, 1, RT.BOARD); }
-  for (const x of [2, 3, 15, 16, 21, 22, 29, 30, 37, 38]) set(x, 0, RT.WINDOW);
+  for (const x of [2, 3, 15, 16, 20, 21, 25, 26, 30, 31]) set(x, 0, RT.WINDOW);
   // partition between study room and the sleeping room, with an opening
   for (let y = 2; y < ROOM_H - 1; y++) if (y !== 6 && y !== 7) set(18, y, RT.WALL);
   // teacher's desk + the study tables
