@@ -1362,13 +1362,14 @@ export class CampusScene extends Phaser.Scene {
     if (COUNTER_TILES.some(([x, y]) => near(x, y + 0.9, 1))) return { id: 'counter', label: this.tray ? L({ tr: 'Tepsin elinde: boş bir yere otur', en: 'You have your tray: find a free seat' })
       : !currentMeal(this.gameCtx()) && isSnackTime(this.save.clock.minutes) ? L({ tr: 'Ara öğün', en: 'Afternoon snack' }) : L({ tr: 'Tepsini al', en: 'Get a tray' }) };
     if (SINKS.some(([x, y]) => near(x + 0.8, y, 1.1))) return { id: 'sink', label: L({ tr: 'Ellerini yıka', en: 'Wash your hands' }) };
+    if (DINING_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kapı · merdivenler', en: 'Door · stairs' }) };
+    // (people come last: someone standing by the door or the counter mustn't stand between you and it)
     for (const d of this.diners) {
       if (d.visible && Phaser.Math.Distance.Between(d.x, d.y, this.player.x, this.player.y) < 1.4 * TILE) {
         const def = d.getData('def') as NpcDef;
         return { id: 'diner', label: this.tagged(def), npc: def };
       }
     }
-    if (DINING_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kapı · merdivenler', en: 'Door · stairs' }) };
     return null;
   }
 
@@ -1562,6 +1563,9 @@ export class CampusScene extends Phaser.Scene {
   private classThingNear(): { id: string; label: string; npc?: NpcDef } | null {
     const px = this.player.x / TILE - CLASS_OX, py = this.player.y / TILE + 0.3;
     const near = (x: number, y: number, r = 1.3) => Math.hypot(px - (x + 0.5), py - (y + 0.5)) < r;
+    // places and things first: when the bell goes everyone heads for the door, and they mustn't stand between you and it
+    if (CLASS_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Koridora çık', en: 'Go to the corridor' }) };
+    if (near(this.spots.seat[0], this.spots.seat[1] + 0.8)) return { id: 'desk', label: L({ tr: 'Sırana otur', en: 'Sit at your desk' }) };
     const tch = this.classTeacher();
     if (tch && this.teacher.visible && Phaser.Math.Distance.Between(this.teacher.x, this.teacher.y, this.player.x, this.player.y) < 1.7 * TILE) {
       return { id: 'teacher', label: L({ tr: `${tch.name} ile konuş`, en: `talk to ${tch.name}` }) };
@@ -1572,8 +1576,6 @@ export class CampusScene extends Phaser.Scene {
         return { id: 'mate', label: this.tagged(def), npc: def };
       }
     }
-    if (near(this.spots.seat[0], this.spots.seat[1] + 0.8)) return { id: 'desk', label: L({ tr: 'Sırana otur', en: 'Sit at your desk' }) };
-    if (CLASS_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Koridora çık', en: 'Go to the corridor' }) };
     return null;
   }
 
@@ -1969,6 +1971,18 @@ export class CampusScene extends Phaser.Scene {
   private roomThingNear(): { id: string; label: string; npc?: NpcDef } | null {
     const px = this.player.x / TILE - ROOM_OX, py = this.player.y / TILE + 0.3;
     const near = (x: number, y: number, r = 1.3) => Math.hypot(px - (x + 0.5), py - (y + 0.5)) < r;
+    if (near(PHONE_SPOT[0], 2.2, 1.2)) return { id: 'phone', label: L({ tr: 'Telefon', en: 'Phone' }) };
+    if (near(this.spots.desk[0], this.spots.desk[1] + 0.8)) return { id: 'desk', label: L({ tr: 'Masana otur', en: 'Sit at your desk' }) };
+    if (near(this.spots.bed[0], this.spots.bed[1], 1.6)) return { id: 'bed', label: L({ tr: 'Yatağın', en: 'Your bed' }) };
+    if (near(MY_LOCKER[0], MY_LOCKER[1] - 0.6, 1.3)) return { id: 'locker', label: this.save.state.once.luggage ? L({ tr: 'Dolabın', en: 'Your locker' }) : L({ tr: 'Dolabın: bavulunu yerleştir', en: 'Your locker: unpack your suitcase' }) };
+    // the lockers next to yours belong to your classmates
+    if ([22, 23, 24].some((x) => near(x, MY_LOCKER[1] - 0.6, 1.1))) {
+      const pal = dormBestFriend(this.gameCtx());
+      return { id: 'matelocker', label: pal ? L({ tr: `${genitiveTr(pal.name)} dolabı · kıyafet iste`, en: `${pal.name}'s locker · borrow clothes` }) : L({ tr: 'Arkadaşının dolabı', en: "A friend's locker" }) };
+    }
+    if (near(TV_SPOT[0], TV_SPOT[1] - 0.4, 1.5)) return { id: 'tv', label: L({ tr: 'Televizyon', en: 'TV' }) };
+    if (EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kapı', en: 'Door' }) };
+    // people come last: someone on the sofa or in the phone queue mustn't stand between you and the TV or the phone
     const bel = this.roomBelletmen;
     if (bel.visible && Phaser.Math.Distance.Between(bel.x, bel.y, this.player.x, this.player.y) < TALK_RANGE) {
       const def = bel.getData('def') as NpcDef;
@@ -1982,17 +1996,6 @@ export class CampusScene extends Phaser.Scene {
       }
     }
     if (this.cemilIn.visible && Phaser.Math.Distance.Between(this.cemilIn.x, this.cemilIn.y, this.player.x, this.player.y) < TALK_RANGE) return { id: 'cemil', label: 'Cemil Emmi' };
-    if (near(PHONE_SPOT[0], 2.2, 1.2)) return { id: 'phone', label: L({ tr: 'Telefon', en: 'Phone' }) };
-    if (near(this.spots.desk[0], this.spots.desk[1] + 0.8)) return { id: 'desk', label: L({ tr: 'Masana otur', en: 'Sit at your desk' }) };
-    if (near(this.spots.bed[0], this.spots.bed[1], 1.6)) return { id: 'bed', label: L({ tr: 'Yatağın', en: 'Your bed' }) };
-    if (near(MY_LOCKER[0], MY_LOCKER[1] - 0.6, 1.3)) return { id: 'locker', label: this.save.state.once.luggage ? L({ tr: 'Dolabın', en: 'Your locker' }) : L({ tr: 'Dolabın: bavulunu yerleştir', en: 'Your locker: unpack your suitcase' }) };
-    // the lockers next to yours belong to your classmates
-    if ([22, 23, 24].some((x) => near(x, MY_LOCKER[1] - 0.6, 1.1))) {
-      const pal = dormBestFriend(this.gameCtx());
-      return { id: 'matelocker', label: pal ? L({ tr: `${genitiveTr(pal.name)} dolabı · kıyafet iste`, en: `${pal.name}'s locker · borrow clothes` }) : L({ tr: 'Arkadaşının dolabı', en: "A friend's locker" }) };
-    }
-    if (near(TV_SPOT[0], TV_SPOT[1] - 0.4, 1.5)) return { id: 'tv', label: L({ tr: 'Televizyon', en: 'TV' }) };
-    if (EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kapı', en: 'Door' }) };
     return null;
   }
 
@@ -3011,7 +3014,7 @@ export class CampusScene extends Phaser.Scene {
 
   private updatePrompt(force = false) {
     if (this.panel?.isOpen || this.sleepRun || this.escort || this.inTunnel) { this.hud.setPrompt(null); this.nearDoor = null; this.nearRoomThing = null; return; }
-    const peer = this.peers.size ? this.nearPeer() : null;
+    const peer = this.peers.size && !this.placeAhead() ? this.nearPeer() : null;
     if (peer) { this.nearDoor = undefined; this.nearRoomThing = undefined; this.hud.setPrompt(L({ tr: `E — ${peer.profile.name} (oyuncu)`, en: `E — ${peer.profile.name} (player)` })); return; }
     if (this.room === 'dining') {
       const th = this.diningThingNear();
@@ -3040,16 +3043,18 @@ export class CampusScene extends Phaser.Scene {
     // in a PE lesson, the teacher and the pitch mean the lesson itself
     const peSpot = this.peNow() ? this.outdoorSpot() : null;
     if (peSpot) { this.nearDoor = undefined; this.hud.setPrompt(`E — ${peSpot.label}`); return; }
-    // standing on a door's step, the door wins over anyone loitering beside it (step off it to talk to them)
-    const npc = this.findNearDoor() ? null : this.findNearNpc();
+    // places come before people: on a door's step, by a spot or at the gate, that wins over anyone loitering beside it
+    // (step off it to talk to them)
+    const onDoor = !!this.findNearDoor();
+    const spot = onDoor ? null : this.outdoorSpot();
+    if (spot) { this.nearDoor = undefined; this.hud.setPrompt(`E — ${spot.label}`); return; }
+    if (!onDoor && this.nearGate()) { this.nearDoor = undefined; this.hud.setPrompt(L({ tr: 'E — Ana Kapı', en: 'E — Main gate' })); return; }
+    const npc = onDoor ? null : this.findNearNpc();
     if (npc) {
       this.nearDoor = undefined;
       this.hud.setPrompt(L({ tr: `E — ${this.tagged(npc)} ile konuş`, en: `E — talk to ${this.tagged(npc)}` }));
       return;
     }
-    const spot = this.outdoorSpot();
-    if (spot) { this.nearDoor = undefined; this.hud.setPrompt(`E — ${spot.label}`); return; }
-    if (this.nearGate()) { this.nearDoor = undefined; this.hud.setPrompt(L({ tr: 'E — Ana Kapı', en: 'E — Main gate' })); return; }
     const near = this.findNearDoor();
     if (!force && near === this.nearDoor) return;
     this.nearDoor = near;
@@ -3189,11 +3194,21 @@ export class CampusScene extends Phaser.Scene {
     return best;
   }
 
+  /** a door, a thing or a spot is in reach (then it wins over people, NPCs and other players alike) */
+  private placeAhead(): boolean {
+    const person = (th: { id: string; npc?: NpcDef } | null) => !!th && (!!th.npc || ['mate', 'teacher', 'belletmen', 'cemil', 'diner'].includes(th.id));
+    if (this.room === 'dining') { const th = this.diningThingNear(); return !!th && !person(th); }
+    if (this.room === 'class') { const th = this.classThingNear(); return !!th && !person(th); }
+    if (this.room === 'dorm' || this.inside) { const th = this.roomThingNear(); return !!th && !person(th); }
+    return !!this.findNearDoor() || !!this.outdoorSpot() || this.nearGate();
+  }
+
   private interact() {
     if (this.blocked()) return;
-    const ghost = this.peers.size ? this.nearPeer(true) : null;
+    const placeFirst = this.peers.size ? this.placeAhead() : true;
+    const ghost = this.peers.size && !placeFirst ? this.nearPeer(true) : null;
     if (ghost) { this.hud.toast(leftMessage(ghost.profile.name)); return; }
-    const peer = this.nearPeer();
+    const peer = placeFirst ? null : this.nearPeer();
     if (peer) {
       this.player.setVelocity(0, 0);
       this.panel.open(() => {
@@ -3215,6 +3230,10 @@ export class CampusScene extends Phaser.Scene {
     if (this.room === 'dorm') { this.interactRoom(); return; }
     const peSpot = this.peNow() ? this.outdoorSpot() : null;
     if (peSpot) { this.player.setVelocity(0, 0); peSpot.open(); return; }
+    // places come before people: a door, a spot or the gate wins over anyone standing beside it
+    const spot = this.findNearDoor() ? null : this.outdoorSpot();
+    if (spot) { this.player.setVelocity(0, 0); spot.open(); return; }
+    if (!this.findNearDoor() && this.nearGate()) { this.player.setVelocity(0, 0); const gctx = this.gameCtx(); this.panel.open(() => gatePanel(gctx)); return; }
     const npc = this.findNearDoor() ? null : this.findNearNpc();
     if (npc) {
       this.nearNpc = npc;
@@ -3223,9 +3242,6 @@ export class CampusScene extends Phaser.Scene {
       this.panel.open(() => npcPanel(npc, ctx));
       return;
     }
-    const spot = this.outdoorSpot();
-    if (spot) { this.player.setVelocity(0, 0); spot.open(); return; }
-    if (this.nearGate()) { this.player.setVelocity(0, 0); const gctx = this.gameCtx(); this.panel.open(() => gatePanel(gctx)); return; }
     const loc = this.findNearDoor();
     if (!loc) return;
     this.discover(loc);
