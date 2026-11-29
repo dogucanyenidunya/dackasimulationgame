@@ -29,33 +29,33 @@ export interface NpcDef {
 export type NpcLine = Text & { when?: 'first' | 'day' | 'weekdays' };
 
 const HANDMADE: Array<Omit<NpcDef, 'gender'>> = [
-  { id: 'zeynep', name: 'Zeynep', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#f1c9a5', hair: '#1f1612', hairStyle: 2, skirt: true }, home: [36, 12], roam: 3,
+  { id: 'zeynep', name: 'Ceren', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#f1c9a5', hair: '#1f1612', hairStyle: 2, skirt: true }, home: [36, 12], roam: 3,
     lines: [{ tr: 'Denize bayılırım. Keşke bir teknede yaşasam!', en: "I love the sea. I'd live on a boat if I could!" }, { tr: 'Matematik ödevini yaptın mı? Ben bölmede takıldım.', en: 'Did you do the math homework? I got stuck on division.' }] },
-  { id: 'mert', name: 'Mert', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#c68e63', hair: '#2b1d14', hairStyle: 1, skirt: false }, home: [60, 13], roam: 3,
+  { id: 'mert', name: 'Anıl', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#c68e63', hair: '#2b1d14', hairStyle: 1, skirt: false }, home: [60, 13], roam: 3,
     lines: [{ tr: 'Teneffüste kortta maç var, gelsene!', en: "There's a game on the court at break, come!", when: 'day' }, { tr: 'Yemekhanede bugün mercimek çorbası var bence.', en: "I bet it's lentil soup in the dining hall today." }] },
-  { id: 'defne', name: 'Defne', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#e8b98f', hair: '#7a4a24', hairStyle: 3, skirt: true, glasses: true }, home: [44, 24], roam: 3,
+  { id: 'defne', name: 'Deniz', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#e8b98f', hair: '#7a4a24', hairStyle: 3, skirt: true, glasses: true }, home: [44, 24], roam: 3,
     lines: [{ tr: 'Kütüphanede gizli bir raf varmış, duydun mu?', en: 'Have you heard there\'s a secret shelf in the library?' }, { tr: 'Resim yapmayı seviyorum. Sen ne seversin?', en: 'I love drawing. What do you like?' }] },
-  { id: 'emre', name: 'Emre', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#a8714a', hair: '#120c09', hairStyle: 0, skirt: false }, home: [60, 33], roam: 3,
+  { id: 'emre', name: 'Oğuz Kağan', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#a8714a', hair: '#120c09', hairStyle: 0, skirt: false }, home: [60, 33], roam: 3,
     lines: [{ tr: 'İlk gece hiç uyuyamadım. Sen?', en: "I couldn't sleep at all the first night. You?", when: 'first' }, { tr: 'Eskrim çok havalı görünüyor!', en: 'Fencing looks so cool!' }] },
-  { id: 'ayse', name: 'Ayşe', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#f3d2b3', hair: '#c79a4a', hairStyle: 2, skirt: true }, home: [38, 33], roam: 2,
+  { id: 'ayse', name: 'Büşra', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#f3d2b3', hair: '#c79a4a', hairStyle: 2, skirt: true }, home: [38, 33], roam: 2,
     lines: [{ tr: 'Tenis kortunda kimse yokken top sektirmeyi seviyorum.', en: 'I like bouncing a ball on the tennis court when nobody is around.' }, { tr: 'Annem her pazar ziyarete gelecek.', en: 'My mum will visit every Sunday.' }] },
-  { id: 'can', name: 'Can', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#d9a77d', hair: '#3b2a20', hairStyle: 0, skirt: false }, home: [20, 18], roam: 2,
+  { id: 'can', name: 'Hakan', kind: 'classmate', role: { tr: 'Sınıf arkadaşın', en: 'Your classmate' }, look: { skin: '#d9a77d', hair: '#3b2a20', hairStyle: 0, skirt: false }, home: [20, 18], roam: 2,
     lines: [{ tr: 'Müzede eski bir okul zili var, gördün mü?', en: "There's an old school bell in the museum, have you seen it?" }, { tr: 'Hüseyin Usta çok iyi biri ama atölyeye kimseyi almıyor.', en: "Hüseyin Usta is really nice, but he doesn't let anyone into the workshop." }] },
-  { id: 'burak', name: 'Burak Abi', kind: 'abi', role: { tr: '11. sınıf · abi', en: 'Grade 11 · an older student' }, look: { skin: '#d9a77d', hair: '#2b1d14', hairStyle: 0, skirt: false, top: '#3f4a55', bottom: '#2d3238' }, home: [21, 21], roam: 1,
+  { id: 'burak', name: 'Arda Abi', kind: 'abi', role: { tr: '11. sınıf · abi', en: 'Grade 11 · an older student' }, look: { skin: '#d9a77d', hair: '#2b1d14', hairStyle: 0, skirt: false, top: '#3f4a55', bottom: '#2d3238' }, home: [21, 21], roam: 1,
     lines: [{ tr: 'Hoş geldin ufaklık! Bir şeye ihtiyacın olursa söyle.', en: 'Welcome, little one! Tell me if you need anything.', when: 'first' }] },
-  { id: 'ece', name: 'Ece Abla', kind: 'abi', role: { tr: '10. sınıf · abla', en: 'Grade 10 · an older student' }, look: { skin: '#f1c9a5', hair: '#5e3b22', hairStyle: 3, skirt: true, top: '#3f4a55', bottom: '#2d3238' }, home: [12, 24], roam: 1,
+  { id: 'ece', name: 'Özge Abla', kind: 'abi', role: { tr: '10. sınıf · abla', en: 'Grade 10 · an older student' }, look: { skin: '#f1c9a5', hair: '#5e3b22', hairStyle: 3, skirt: true, top: '#3f4a55', bottom: '#2d3238' }, home: [12, 24], roam: 1,
     lines: [{ tr: 'İlk yılım aklıma geldi… Zamanla burası evin olacak.', en: 'Reminds me of my first year… this place becomes home, you\'ll see.' }] },
   // the two who hand out side quests (game/missions.ts), each at the door of their dorm
-  { id: 'kerem', name: 'Kerem Abi', kind: 'abi', grade: 12, role: { tr: '12. sınıf · Erkek Yurdu\'nun abisi', en: "Grade 12 · the boys' dorm's big brother" }, look: { skin: '#c68e63', hair: '#120c09', hairStyle: 1, skirt: false, top: '#2f4a6b', bottom: '#2d3238' }, home: [16.5, 21.6], roam: 0,
+  { id: 'kerem', name: 'Apo Abi', kind: 'abi', grade: 12, role: { tr: '12. sınıf · Erkek Yurdu\'nun abisi', en: "Grade 12 · the boys' dorm's big brother" }, look: { skin: '#c68e63', hair: '#120c09', hairStyle: 1, skirt: false, top: '#2f4a6b', bottom: '#2d3238' }, home: [16.5, 21.6], roam: 0,
     lines: [{ tr: 'Kapı benden sorulur ufaklık. Bir işin olursa buradayım.', en: "I keep an eye on the door, little one. If you need anything, I'm here." }, { tr: 'Abilerini tanı, seni de tanısınlar. Burada kimse yalnız değildir.', en: 'Get to know the older boys, and let them get to know you. Nobody is alone here.' }] },
-  { id: 'selin', name: 'Selin Abla', kind: 'abi', grade: 12, role: { tr: '12. sınıf · Kız Yurdu\'nun ablası', en: "Grade 12 · the girls' dorm's big sister" }, look: { skin: '#e8b98f', hair: '#3b2a20', hairStyle: 3, skirt: true, top: '#6b3a55', bottom: '#2d3238' }, home: [16.5, 28.6], roam: 0,
+  { id: 'selin', name: 'Aynur Abla', kind: 'abi', grade: 12, role: { tr: '12. sınıf · Kız Yurdu\'nun ablası', en: "Grade 12 · the girls' dorm's big sister" }, look: { skin: '#e8b98f', hair: '#3b2a20', hairStyle: 3, skirt: true, top: '#6b3a55', bottom: '#2d3238' }, home: [16.5, 28.6], roam: 0,
     lines: [{ tr: 'Ben Kız Yurdu\'nun kapısındayım, kaybolursan buraya gel.', en: "I'm at the door of the girls' dorm. If you get lost, come here." }, { tr: 'Ablalarınla tanıştın mı? Hepimiz bir zamanlar senin gibiydik.', en: 'Have you met the older girls yet? We were all where you are once.' }] },
-  { id: 'nazli', name: 'Nazlı Abla', kind: 'abi', grade: 11, fixed: false, role: { tr: '11. sınıf · abla', en: 'Grade 11 · an older student' }, look: { skin: '#f1c9a5', hair: '#7a4a24', hairStyle: 2, skirt: true, top: '#3f4a55', bottom: '#2d3238' }, home: [88, 46], roam: 2,
+  { id: 'nazli', name: 'Berat Abla', kind: 'abi', grade: 11, fixed: false, role: { tr: '11. sınıf · abla', en: 'Grade 11 · an older student' }, look: { skin: '#f1c9a5', hair: '#7a4a24', hairStyle: 2, skirt: true, top: '#3f4a55', bottom: '#2d3238' }, home: [88, 46], roam: 2,
     lines: [{ tr: 'Voleybol antrenmanından çıktım, ayaklarım kopuyor!', en: 'Just out of volleyball practice, my feet are killing me!' }, { tr: 'Küçükken ben de hep ablaların peşinden koşardım.', en: 'When I was little I was always running after the older girls too.' }] },
 ];
 
 export type GroupId = 'kortcular' | 'kitap' | 'sanat' | 'haylaz';
-/** friend groups have no names; they're known by their best-known member ("Mert'in grubu"). Only yours can be named. */
+/** friend groups have no names; they're known by their best-known member ("Anıl'ın grubu"). Only yours can be named. */
 export const GROUPS: Array<{ id: GroupId; leader: string; rival: GroupId }> = [
   { id: 'kortcular', leader: 'mert', rival: 'kitap' },
   { id: 'kitap', leader: 'zeynep', rival: 'kortcular' },
@@ -63,7 +63,7 @@ export const GROUPS: Array<{ id: GroupId; leader: string; rival: GroupId }> = [
   { id: 'haylaz', leader: 'emre', rival: 'sanat' },
 ];
 
-/** Turkish genitive: Mert'in, Can'ın, Ayşe'nin, Zeynep'in */
+/** Turkish genitive: Anıl'ın, Hakan'ın, Büşra'nın, Ceren'in */
 export function genitiveTr(name: string): string {
   const vowels = 'aıoueiöüAIOUEİÖÜ';
   const last = [...name].reverse().find((ch) => vowels.includes(ch))?.toLocaleLowerCase('tr-TR') ?? 'e';
@@ -74,12 +74,12 @@ export function genitiveTr(name: string): string {
 
 const lastVowel = (name: string) => [...name].reverse().find((ch) => 'aıoueiöüAIOUEİÖÜ'.includes(ch))?.toLocaleLowerCase('tr-TR') ?? 'e';
 const endsInVowel = (name: string) => 'aıoueiöüAIOUEİÖÜ'.includes(name[name.length - 1]);
-/** Turkish dative: Zeynep'e, Ayşe'ye, Mert'e, Burak Abi'ye */
+/** Turkish dative: Ceren'e, Büşra'ya, Anıl'a, Arda Abi'ye */
 export function dativeTr(name: string): string {
   const v = 'aıou'.includes(lastVowel(name)) ? 'a' : 'e';
   return `${name}'${endsInVowel(name) ? 'y' : ''}${v}`;
 }
-/** Turkish ablative: Zeynep'ten, Ayşe'den, Can'dan */
+/** Turkish ablative: Ceren'den, Büşra'dan, Hakan'dan */
 export function ablativeTr(name: string): string {
   const v = 'aıou'.includes(lastVowel(name)) ? 'a' : 'e';
   const hard = 'çfhkpsştÇFHKPSŞT'.includes(name[name.length - 1]);
@@ -146,7 +146,7 @@ function generate(): NpcDef[] {
   const keep: Record<string, number> = { classmate: 6, student: 12, abi: 3 };
   const shown = out.filter((n) => Number(n.id.split('-')[1]) < keep[n.kind]);
   // these names go to the classmates first, then the other students (girls' names to girls, boys' to boys)
-  const NEW = { girl: ['Kardelen', 'Aylin', 'Gizem', 'Merve'], boy: ['Nezir', 'Onur', 'Yiğithan', 'İzay', 'Gökmen', 'Şahan', 'Murad', 'Ömer'] };
+  const NEW = { girl: ['Tuğçe', 'Ecenur', 'Meltem', 'Ecem'], boy: ['Mahmut', 'Kerem', 'Furkan', 'Ahmet', 'Selim Sarı', 'Gökmen', 'Adem', 'Murad'] };
   const taken = new Set([...HANDMADE.map((h) => h.name), ...NEW.girl, ...NEW.boy]);
   const kids = shown.filter((n) => n.kind !== 'abi');
   const renamed = new Set<NpcDef>();
@@ -163,8 +163,16 @@ function generate(): NpcDef[] {
     }
     if (!renamed.has(n)) taken.add(n.name.replace(/ (Abi|Abla)$/, ''));
   }
+  // the names chosen for them by hand (the pools above stay as they are, so everyone keeps the look they were drawn with)
+  for (const n of shown) if (CHOSEN[n.id]) n.name = CHOSEN[n.id];
   return shown;
 }
+
+/** names given by hand to some of the generated students, by id */
+const CHOSEN: Record<string, string> = {
+  'student-1': 'Beren', 'student-2': 'İrem', 'student-4': 'Öykü', 'student-5': 'Selen', 'student-8': 'Doruk', 'student-11': 'İsmail',
+  'abi-0': 'Bulut Abi', 'abi-1': 'Semih Abi', 'abi-2': 'Nur Abla',
+};
 
 const withGender = (h: Omit<NpcDef, 'gender'>): NpcDef => ({ ...h, group: HAND_GROUPS[h.id], grade: h.grade ?? (h.kind === 'abi' ? (h.id === 'burak' ? 11 : 10) : 4), fixed: h.fixed ?? h.kind === 'abi', gender: h.look.skirt || h.look.hairStyle === 2 || h.look.hairStyle === 3 ? 'girl' : 'boy' });
 
@@ -173,7 +181,7 @@ export const NPCS: NpcDef[] = [...HANDMADE.map(withGender), ...generate()];
 
 /** night teachers: on duty from 18:00 to 07:00 */
 export const BELLETMENS: NpcDef[] = [
-  { id: 'bel-hatice', name: 'Ayşe Hoca', kind: 'belletmen', gender: 'girl', role: { tr: 'Belletmen · Kız Yurdu', en: "Belletmen · girls' dorm" }, look: { skin: '#e8b98f', hair: '#5e3b22', hairStyle: 3, skirt: true, top: '#6b3a3a', bottom: '#3a3a3a', glasses: true }, home: [11, 25], roam: 0,
+  { id: 'bel-hatice', name: 'Dilay Hoca', kind: 'belletmen', gender: 'girl', role: { tr: 'Belletmen · Kız Yurdu', en: "Belletmen · girls' dorm" }, look: { skin: '#e8b98f', hair: '#5e3b22', hairStyle: 3, skirt: true, top: '#6b3a3a', bottom: '#3a3a3a', glasses: true }, home: [11, 25], roam: 0,
     lines: [{ tr: 'Etüt saatinde herkes yurtta! Ödevler bitmeden oyun yok.', en: 'Everyone in the dorm at study time! No games until homework is done.' }, { tr: 'Saat 22:00\'de ışıklar sönüyor, unutma.', en: 'Lights out at 22:00, remember.' }] },
   { id: 'bel-mehmet', name: 'Ercan Hoca', kind: 'belletmen', gender: 'boy', role: { tr: 'Belletmen · Erkek Yurdu', en: "Belletmen · boys' dorm" }, look: { skin: '#c68e63', hair: '#3b2a20', hairStyle: 1, skirt: false, top: '#3a4a6b', bottom: '#2d3238' }, home: [23, 20], roam: 0,
     lines: [{ tr: 'Meydandan ayrılmak yok. Sizi buradan görebiliyorum!', en: 'Nobody leaves the plaza. I can see you all from here!' }, { tr: 'Yarın sabah erken kalkacaksınız, haydi bakalım.', en: 'Early start tomorrow, off you go.' }] },
@@ -192,8 +200,8 @@ export const TEACHER_NPCS: NpcDef[] = SUBJECTS.map((s, i) => {
 
 /** the deputy head: hands out late slips in his office, and comes looking for anyone who skips a lesson */
 export const DEPUTY: NpcDef = {
-  id: 'mdr-yrd', name: 'Emel Hoca', kind: 'teacher', gender: 'girl', role: { tr: 'Müdür yardımcısı', en: 'Deputy head' },
-  look: { skin: '#e8b98f', hair: '#2b1d14', hairStyle: 3, skirt: true, top: '#2d3238', bottom: '#2d3238', glasses: true }, home: [40, 30], roam: 1, lines: [],
+  id: 'mdr-yrd', name: 'Dominic Hoca', kind: 'teacher', gender: 'boy', role: { tr: 'Müdür yardımcısı', en: 'Deputy head' },
+  look: { skin: '#e8b98f', hair: '#2b1d14', hairStyle: 1, skirt: false, top: '#2d3238', bottom: '#2d3238', glasses: true }, home: [40, 30], roam: 1, lines: [],
 };
 
 export function friendLevel(v: number): Text {

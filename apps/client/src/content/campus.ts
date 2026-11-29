@@ -514,7 +514,7 @@ export const LOCATIONS: Location[] = [
   {
     id: 'kutuphane', kind: 'building',
     name: { tr: 'Kütüphane', en: 'Kütüphane' }, sub: { tr: 'Ders kitapları · okuma salonu', en: 'Textbooks · reading room' },
-    info: { tr: 'Ders kitapları, okuma rafları ve sessiz çalışma masaları. Kütüphaneci Nermin Hanım\'ın yeri. Eğitim Binası\'nın kuzey kanadında; kapısı binanın içinden geçen koridorda.', en: 'Textbooks, reading shelves and quiet study desks. Librarian Ms. Nermin\'s domain, in the north wing of the Eğitim building; its door is in the corridor through the building.' },
+    info: { tr: 'Ders kitapları, okuma rafları ve sessiz çalışma masaları. Kütüphaneci Fatma Hanım\'ın yeri. Eğitim Binası\'nın kuzey kanadında; kapısı binanın içinden geçen koridorda.', en: 'Textbooks, reading shelves and quiet study desks. Librarian Ms. Fatma\'s domain, in the north wing of the Eğitim building; its door is in the corridor through the building.' },
     rect: { x: 28, y: 20, w: 11, h: 5 }, label: { x: 33.5, y: 22.4 }, doors: [{ x: 33, y: 24, side: 's' }, { x: 34, y: 24, side: 's' }], minimapColor: '#b58f5e',
   },
   {

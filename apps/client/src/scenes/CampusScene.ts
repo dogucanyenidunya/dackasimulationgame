@@ -1136,13 +1136,13 @@ export class CampusScene extends Phaser.Scene {
     layer.setVisible(false);
     this.add.image(LIB_OX * TILE, 0, bakeRoom(this, 'room-library', data)).setOrigin(0).setScale(1 / ART_RES).setDepth(0.01);
     this.physics.add.collider(this.player, layer);
-    // Nermin Hanım behind her desk by the door
+    // Fatma Hanım behind her desk by the door
     makeCharacterTexture(this, 'librarian', { ...DEFAULT_LOOK, skin: '#e8c4a0', hair: '#6b4a32', hairStyle: 2, skirt: true, top: '#7a5a8a', bottom: '#3f4650', glasses: true });
     this.librarian = fitCharacter(this.add.sprite((LIB_OX + LIBRARIAN_AT[0]) * TILE, LIBRARIAN_AT[1] * TILE, 'librarian', 0)).setDepth(LIBRARIAN_AT[1] * TILE + 8);
     const tag = (x: number, y: number, text: string) => this.libLabels.push(this.add.text((LIB_OX + x) * TILE, y * TILE, text, {
       fontFamily: BODY_FONT, fontSize: '11px', fontStyle: 'bold', color: '#ffe7a8', stroke: '#1d2326', strokeThickness: 3,
     }).setOrigin(0.5).setDepth(95_000));
-    tag(LIBRARIAN_AT[0], LIBRARIAN_AT[1] - 1.1, 'Nermin Hanım');
+    tag(LIBRARIAN_AT[0], LIBRARIAN_AT[1] - 1.1, 'Fatma Hanım');
     tag(STACKS[0][0] + (STACKS[0][1] - STACKS[0][0] + 1) / 2, STACKS[0][2] - 0.55, L({ tr: 'Kitap rafları', en: 'Bookshelves' }));
     tag(READING_TABLES[0][0] + 3, READING_TABLES[0][1] - 1.6, L({ tr: 'Okuma masaları', en: 'Reading tables' }));
   }
@@ -1155,7 +1155,7 @@ export class CampusScene extends Phaser.Scene {
     this.setCameraArea();
     this.cameras.main.fadeIn(280, 10, 14, 20);
     this.hud.setPrompt(null);
-    this.hud.toast(L({ tr: 'Kütüphane sessiz. Nermin Hanım masasında; raflara göz atabilir ya da bir masada okuyabilirsin.', en: 'The library is quiet. Ms. Nermin is at her desk; you can browse the shelves or read at a table.' }));
+    this.hud.toast(L({ tr: 'Kütüphane sessiz. Fatma Hanım masasında; raflara göz atabilir ya da bir masada okuyabilirsin.', en: 'The library is quiet. Ms. Fatma is at her desk; you can browse the shelves or read at a table.' }));
   }
 
   /** what you can do in the library from where you stand */
@@ -1163,7 +1163,7 @@ export class CampusScene extends Phaser.Scene {
     const px = this.player.x / TILE - LIB_OX, py = this.player.y / TILE + 0.3;
     const near = (x: number, y: number, r = 1.3) => Math.hypot(px - (x + 0.5), py - (y + 0.5)) < r;
     if (LIB_EXIT.some(([x, y]) => near(x, y - 0.6, 1.3))) return { id: 'exit', label: L({ tr: 'Kütüphaneden çık', en: 'Leave the library' }) };
-    if (LIB_DESK.some(([x, y]) => near(x, y + 1, 1.2))) return { id: 'desk', label: L({ tr: 'Nermin Hanım · ödünç masası', en: 'Ms. Nermin · the lending desk' }) };
+    if (LIB_DESK.some(([x, y]) => near(x, y + 1, 1.2))) return { id: 'desk', label: L({ tr: 'Fatma Hanım · ödünç masası', en: 'Ms. Fatma · the lending desk' }) };
     if (READING_TABLES.some(([x, y]) => [x, x + 1].some((tx) => near(tx, y + 1, 0.95) || near(tx, y - 1, 0.95)))) return { id: 'read', label: L({ tr: 'Masaya otur, oku', en: 'Sit down and read' }) };
     if (STACKS.some(([x0, x1, y]) => px > x0 - 0.3 && px < x1 + 1.3 && (Math.abs(py - (y + 1.5)) < 0.75 || Math.abs(py - (y - 0.5)) < 0.75))) return { id: 'shelf', label: L({ tr: 'Raflara göz at', en: 'Browse the shelves' }) };
     return null;
@@ -1739,12 +1739,12 @@ export class CampusScene extends Phaser.Scene {
     else if (phaseOf(this.save.clock.minutes, this.save.clock.day) === 'night') {
       const mm = this.save.clock.minutes;
       const late = mm >= 22 * 60 ? mm - 22 * 60 : mm + 120;
-      const bel = this.save.character.gender === 'girl' ? 'Ayşe Hoca' : 'Ercan Hoca';
+      const bel = this.save.character.gender === 'girl' ? 'Dilay Hoca' : 'Ercan Hoca';
       if (late >= 5) this.hud.toast(L({ tr: `${bel} kapıda bekliyordu: "${late} dakika geç! Hemen yatağına."`, en: `${bel} was waiting at the door: "${late} minutes late! Straight to bed."` }));
     }
     else if (phaseOf(this.save.clock.minutes, this.save.clock.day) === 'etut') {
       const late = this.save.clock.minutes - 18 * 60;
-      const bel = this.save.character.gender === 'girl' ? 'Ayşe Hoca' : 'Ercan Hoca';
+      const bel = this.save.character.gender === 'girl' ? 'Dilay Hoca' : 'Ercan Hoca';
       this.hud.toast(late >= 5
         ? L({ tr: `${bel} saatine bakıyor: "${late} dakika geç kaldın. Otur yerine."`, en: `${bel} checks the time: "You're ${late} minutes late. Sit down."` })
         : L({ tr: 'Etüt saati: masana otur ya da sınıf arkadaşlarınla (dikkatli) konuş.', en: 'Study time: sit at your desk, or (carefully) talk to your classmates.' }));
@@ -3765,7 +3765,7 @@ export class CampusScene extends Phaser.Scene {
     }
     if (this.room === 'dorm') return; // from the classroom you still have to go back to the dorm in the evening
     const phase = phaseOf(c.minutes, c.day);
-    const belletmen = this.save.character.gender === 'girl' ? 'Ayşe Hoca' : 'Ercan Hoca';
+    const belletmen = this.save.character.gender === 'girl' ? 'Dilay Hoca' : 'Ercan Hoca';
     if (st.escaped) {
       if (phase !== 'night') { st.escaped = false; this.penalize(10, L({ tr: 'Sabah yoklamasında yatağında değildin!', en: "You weren't in bed at the morning roll call!" })); return; }
       const patrol = this.npcs.find((n) => (n.getData('def') as NpcDef).id === 'bel-selim');
@@ -4885,7 +4885,7 @@ export class CampusScene extends Phaser.Scene {
     if (late.length) {
       st.school.homework = st.school.homework.filter((h) => h.day >= c.day);
       late.forEach((h) => st.school.scores[h.s].push(0));
-      this.penalize(late.length * 3, L({ tr: `Murat Hoca: "Ödevin nerede?" (${late.length} yapılmamış ödev → 0 puan)`, en: `Mr. Murat: "Where's your homework?" (${late.length} missing → 0 points)` }));
+      this.penalize(late.length * 3, L({ tr: `Murat Zeytçi: "Ödevin nerede?" (${late.length} yapılmamış ödev → 0 puan)`, en: `Mr. Zeytçi: "Where's your homework?" (${late.length} missing → 0 points)` }));
       this.changeMood(-4);
     } else if (st.discipline > 0 && st.lastPenaltyDay < c.day - 1) {
       st.discipline = Math.max(0, st.discipline - (hasSecret(st, 'gozde') ? 4 : 2)); // a clean day helps your record

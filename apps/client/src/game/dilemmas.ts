@@ -60,7 +60,7 @@ interface Choice {
 /** `urgent`: it can't wait, so there's no "I can't decide right now" */
 interface Dilemma { title: Text; intro: Text; question: Text; who?: NpcDef; choices: Choice[]; urgent?: boolean }
 
-const belletmenOf = (ctx: GameCtx) => (ctx.ch.gender === 'girl' ? { id: 'bel-hatice', name: 'Ayşe Hoca' } : { id: 'bel-mehmet', name: 'Ercan Hoca' });
+const belletmenOf = (ctx: GameCtx) => (ctx.ch.gender === 'girl' ? { id: 'bel-hatice', name: 'Dilay Hoca' } : { id: 'bel-mehmet', name: 'Ercan Hoca' });
 const friendOf = (ctx: GameCtx, id: string) => ctx.st.friends[id] ?? 0;
 const byId = (id: string) => NPCS.find((n) => n.id === id)!;
 const markCall = (ctx: GameCtx) => { ctx.st.daily.call = ctx.clock.day; };
@@ -132,7 +132,7 @@ function arka(ctx: GameCtx): Dilemma {
   const dorm = ctx.ch.gender === 'girl' ? T('Kız Yurdu', "girls' dorm") : T('Erkek Yurdu', "boys' dorm");
   return {
     title: { tr: '🌙 Yurdun arkasında', en: '🌙 Behind the dorm' },
-    intro: { tr: `Kaçan topu almak için ${dorm}'nun arkasına dolandın. Karanlıkta Burak Abi ile Ece Abla'yı gördün: öpüşüyorlar. Seni henüz fark etmediler.`, en: `You went round the back of the ${dorm} to fetch a ball. In the dark you see Burak Abi and Ece Abla: they're kissing. They haven't noticed you yet.` },
+    intro: { tr: `Kaçan topu almak için ${dorm}'nun arkasına dolandın. Karanlıkta Arda Abi ile Özge Abla'yı gördün: öpüşüyorlar. Seni henüz fark etmediler.`, en: `You went round the back of the ${dorm} to fetch a ball. In the dark you see Arda Abi and Özge Abla: they're kissing. They haven't noticed you yet.` },
     question: { tr: 'Ne yaparsın?', en: 'What do you do?' },
     choices: [
       {
@@ -154,14 +154,14 @@ function arka(ctx: GameCtx): Dilemma {
         run: () => {
           shape(st, { presence: 8, rules: 3 }); both(-15); ctx.gain({ mood: 4 });
           for (const n of NPCS.filter((x) => x.kind === 'classmate' && friendOf(ctx, x.id) >= 10).slice(0, 3)) ctx.befriend(n.id, 4);
-          return { tr: 'Meydanda herkes etrafına toplandı. Sabah kahvaltısına kadar bütün sınıf biliyordu. Ece Abla bir daha sana gülümsemedi.', en: 'Everyone on the plaza crowded round you. By breakfast the whole year knew. Ece Abla never smiled at you again.' };
+          return { tr: 'Meydanda herkes etrafına toplandı. Sabah kahvaltısına kadar bütün sınıf biliyordu. Özge Abla bir daha sana gülümsemedi.', en: 'Everyone on the plaza crowded round you. By breakfast the whole year knew. Özge Abla never smiled at you again.' };
         },
       },
       {
         id: 'deal', label: { tr: 'Gördüğünü belli et, karşılığında bir şey iste', en: 'Let them know you saw, and ask for something' },
         run: () => {
           shape(st, { warmth: 8, ambition: 6, rules: 4 }); both(-10); ctx.gain({ hunger: 30, mood: 6 });
-          return { tr: 'Öksürdün. İkisi de dondu kaldı. Ertesi gün Ece Abla kantinde sana tost ısmarladı: "Bunu unutuyoruz, değil mi ufaklık?"', en: 'You coughed. They both froze. The next day Ece Abla bought you a toastie at the canteen: "We\'re forgetting this, aren\'t we, little one?"' };
+          return { tr: 'Öksürdün. İkisi de dondu kaldı. Ertesi gün Özge Abla kantinde sana tost ısmarladı: "Bunu unutuyoruz, değil mi ufaklık?"', en: 'You coughed. They both froze. The next day Özge Abla bought you a toastie at the canteen: "We\'re forgetting this, aren\'t we, little one?"' };
         },
       },
     ],

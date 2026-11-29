@@ -1,5 +1,5 @@
 // The library (Kütüphane) as a walkable room: rows of bookshelves on the west side, reading tables on the east, and the
-// librarian's desk by the door, where Nermin Hanım lends the books.
+// librarian's desk by the door, where Fatma Hanım lends the books.
 import { RT } from './dormroom';
 import { DINING_OX, DINING_W } from './dining';
 

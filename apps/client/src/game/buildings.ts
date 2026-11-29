@@ -319,8 +319,8 @@ function deputyRoom(ctx: GameCtx): RoomView {
   return {
     id: 'mudur_yrd', name: T('Müdür yardımcısı', 'Deputy head'),
     note: need
-      ? T(`${DEPUTY.name} saatine bakıyor: "Zil çalalı ${ctx.clock.minutes - les!.start} dakika oldu. Geç kâğıdı olmadan sınıfa giremezsin."`, `${DEPUTY.name} checks her watch: "The bell rang ${ctx.clock.minutes - les!.start} minutes ago. You can't go into class without a late slip."`)
-      : T(`${DEPUTY.name} masasında yoklama defterlerini inceliyor. Derse geç kalan, geç kâğıdını buradan alır; derse girmeyeni kendisi bulup getirir.`, `${DEPUTY.name} is going through the registers at her desk. Anyone late for a lesson gets a late slip here; anyone who skips one, she goes and fetches herself.`),
+      ? T(`${DEPUTY.name} saatine bakıyor: "Zil çalalı ${ctx.clock.minutes - les!.start} dakika oldu. Geç kâğıdı olmadan sınıfa giremezsin."`, `${DEPUTY.name} checks his watch: "The bell rang ${ctx.clock.minutes - les!.start} minutes ago. You can't go into class without a late slip."`)
+      : T(`${DEPUTY.name} masasında yoklama defterlerini inceliyor. Derse geç kalan, geç kâğıdını buradan alır; derse girmeyeni kendisi bulup getirir.`, `${DEPUTY.name} is going through the registers at his desk. Anyone late for a lesson gets a late slip here; anyone who skips one, he goes and fetches himself.`),
     actions: [{
       id: 'slip', label: T('📝 Geç kâğıdı al', '📝 Get a late slip'), hint: T('5 dk · +1 disiplin puanı · bu derse girebilirsin', '5 min · +1 discipline point · lets you into this lesson'),
       locked: !les ? T('Şu an ders yok.', 'There is no lesson right now.') : les.attended ? T('Bu derse zaten girdin.', 'You already attended this lesson.')
@@ -403,14 +403,14 @@ function libraryActionsFor(ctx: GameCtx): ActionView[] {
       id: 'bookchat', label: T(`Kütüphaneciyle sohbet: ${L(book.title)}`, `Book chat with the librarian: ${L(book.title)}`),
       hint: T('Tahmin oyunu · 3 hak · +120 XP', 'Guessing game · 3 tries · +120 XP'),
       run: async () => {
-        const r = await ctx.panel.guessScore(L(book.title), T('Nermin Hanım: "Bakalım gerçekten okumuş musun… En sevdiğim bölüm kaçıncı bölüm? (1–10)"', 'Ms. Nermin: "Let\'s see if you really read it… which chapter is my favourite? (1–10)"'), 10, 3);
+        const r = await ctx.panel.guessScore(L(book.title), T('Fatma Hanım: "Bakalım gerçekten okumuş musun… En sevdiğim bölüm kaçıncı bölüm? (1–10)"', 'Ms. Fatma: "Let\'s see if you really read it… which chapter is my favourite? (1–10)"'), 10, 3);
         ctx.advance(20);
         if (r.ok) {
           reading.finished.push(book.id); reading.book = null; reading.sessions = 0;
           ctx.gain({ xp: 120, attrs: { knowledge: 3 }, mood: 6 });
           ctx.toast(T('İlk kitabın tamam! Okuma listen açıldı.', 'Book complete! Your reading list is open.'), 'good');
         } else {
-          ctx.toast(T('Nermin Hanım: "Biraz daha düşün, sonra tekrar gel."', 'Ms. Nermin: "Think it over a bit and come back."'));
+          ctx.toast(T('Fatma Hanım: "Biraz daha düşün, sonra tekrar gel."', 'Ms. Fatma: "Think it over a bit and come back."'));
         }
       },
     });
@@ -431,7 +431,7 @@ export function kutuphane(ctx: GameCtx): PanelView {
   return {
     title: T('Kütüphane', 'Library'), sub: T('Ders kitapları · okuma salonu', 'Textbooks · reading room'), status: status(ctx),
     rooms: [
-      { id: 'kutuphane', name: T('Okuma salonu', 'Reading room'), note: T('Kütüphaneci Nermin Hanım: "Sessiz lütfen… ama hoş geldin!"', 'Librarian Ms. Nermin: "Quiet please… but welcome!"'), actions: [...libraryActionsFor(ctx), { id: 'out', label: T('Kütüphaneden çık', 'Leave the library'), run: () => { ctx.panel.close(); } }] },
+      { id: 'kutuphane', name: T('Okuma salonu', 'Reading room'), note: T('Kütüphaneci Fatma Hanım: "Sessiz lütfen… ama hoş geldin!"', 'Librarian Ms. Fatma: "Quiet please… but welcome!"'), actions: [...libraryActionsFor(ctx), { id: 'out', label: T('Kütüphaneden çık', 'Leave the library'), run: () => { ctx.panel.close(); } }] },
     ],
   };
 }
@@ -475,7 +475,7 @@ export function egitim(ctx: GameCtx, mode: 'desk' | 'corridor' = 'corridor'): Pa
       if (pct >= 50) {
         ctx.st.examPassed = true;
         ctx.gain({ xp: 100, mood: 10, attrs: { knowledge: 2 } });
-        await ctx.panel.message(T('Geçtin!', 'You passed!'), T(`${right}/${SUBJECTS.length} doğru · sınav notun: %${pct}. Murat Hoca gülümsüyor: "Aferin!"`, `${right}/${SUBJECTS.length} right · your score: ${pct}%. Mr. Murat smiles: "Well done!"`));
+        await ctx.panel.message(T('Geçtin!', 'You passed!'), T(`${right}/${SUBJECTS.length} doğru · sınav notun: %${pct}. Murat Zeytçi gülümsüyor: "Aferin!"`, `${right}/${SUBJECTS.length} right · your score: ${pct}%. Mr. Zeytçi smiles: "Well done!"`));
       } else {
         markToday(ctx, 'exam');
         ctx.gain({ mood: -5, energy: -10 });
@@ -643,9 +643,9 @@ export function egitim(ctx: GameCtx, mode: 'desk' | 'corridor' = 'corridor'): Pa
       },
       {
         id: 'ogretmenler', name: T('Öğretmenler odası', "Teachers' room"),
-        note: T('Sınıf öğretmenin Murat Hoca çayını yudumluyor.', 'Your homeroom teacher, Mr. Murat, is sipping his tea.'),
+        note: T('Sınıf öğretmenin Murat Zeytçi çayını yudumluyor.', 'Your homeroom teacher, Mr. Zeytçi, is sipping his tea.'),
         actions: [{
-          id: 'teacher', label: T('Murat Hoca\'yla konuş', 'Talk to Mr. Murat'), hint: T('10 dk · günde bir', '10 min · once a day'),
+          id: 'teacher', label: T('Murat Zeytçi\'yle konuş', 'Talk to Mr. Zeytçi'), hint: T('10 dk · günde bir', '10 min · once a day'),
           locked: needRegistration(ctx) ?? (doneToday(ctx, 'teacher') ? T('Bugün zaten konuştunuz.', 'You already talked today.') : undefined),
           run: async () => { nudge(ctx, { rules: -1 });
             markToday(ctx, 'teacher'); ctx.advance(10); ctx.gain({ xp: 10, mood: 4 });
@@ -654,7 +654,7 @@ export function egitim(ctx: GameCtx, mode: 'desk' | 'corridor' = 'corridor'): Pa
               T('"Ödevlerini akşam etütte yap; etüt 18:00\'de yurdunda başlıyor."', '"Do your homework at evening study; it starts at 18:00 in your dorm."'),
               T('"Yemekleri kaçırma. Aç karnına kimse ders dinleyemez."', '"Don\'t skip meals. Nobody can learn on an empty stomach."'),
             ];
-            await ctx.panel.message('Murat Hoca', tips[ctx.clock.day % tips.length]);
+            await ctx.panel.message('Murat Zeytçi', tips[ctx.clock.day % tips.length]);
           },
         }],
       },
@@ -761,7 +761,7 @@ function befriendBy(ctx: GameCtx, id: string, amount: number): number {
   return (ctx.st.friends[id] ?? 0) - before;
 }
 
-/** "Zeynep (+8)", or just the name when nothing changed (already as close as can be) */
+/** "Ceren (+8)", or just the name when nothing changed (already as close as can be) */
 const withChange = (name: string, d: number) => (d ? `${name} (${d > 0 ? '+' : '−'}${Math.abs(d)})` : name);
 
 /** you've finished your tray (the scene lets the meal last a while first): you're full, and you got to know the people at your table */
@@ -1025,7 +1025,7 @@ export function yemekhaneClosed(ctx: GameCtx): PanelView {
 
 // ---------------- inside your dorm (walkable room) ----------------
 
-const belletmenName = (ctx: GameCtx) => (ctx.ch.gender === 'girl' ? 'Ayşe Hoca' : 'Ercan Hoca');
+const belletmenName = (ctx: GameCtx) => (ctx.ch.gender === 'girl' ? 'Dilay Hoca' : 'Ercan Hoca');
 const dormTitle = (ctx: GameCtx) => (ctx.ch.gender === 'girl' ? T('Kız Yurdu', "Girls' Dorm") : T('Erkek Yurdu', "Boys' Dorm"));
 
 /** your desk in the study room: homework, reading, drawing */
@@ -1463,11 +1463,11 @@ function spor(ctx: GameCtx): PanelView {
       if (hits >= 2) {
         st.sport = sp.id;
         ctx.gain({ xp: 100, attrs: { fitness: 2 }, mood: 8, energy: -10 });
-        await ctx.panel.message(T('Takımdasın!', "You're on the team!"), T(`Antrenör Kemal Hoca: "Hoş geldin! ${L(sp.name)} antrenmanları hafta içi 15:30–17:00 arası."`, `Coach Kemal: "Welcome aboard! ${L(sp.name)} training is on weekdays 15:30–17:00."`));
+        await ctx.panel.message(T('Takımdasın!', "You're on the team!"), T(`Antrenör İrfan Hoca: "Hoş geldin! ${L(sp.name)} antrenmanları hafta içi 15:30–17:00 arası."`, `Coach İrfan: "Welcome aboard! ${L(sp.name)} training is on weekdays 15:30–17:00."`));
       } else {
         markToday(ctx, 'tryout');
         ctx.gain({ energy: -10 });
-        await ctx.panel.message(T('Bu sefer olmadı', 'Not this time'), T('Antrenör Kemal Hoca: "Fena değildi! Yarın tekrar gel."', 'Coach Kemal: "Not bad! Come back tomorrow."'));
+        await ctx.panel.message(T('Bu sefer olmadı', 'Not this time'), T('Antrenör İrfan Hoca: "Fena değildi! Yarın tekrar gel."', 'Coach İrfan: "Not bad! Come back tomorrow."'));
       }
     },
   };
@@ -1489,7 +1489,7 @@ function spor(ctx: GameCtx): PanelView {
       ...(st.school.kit ? [] : [depoRoom(ctx)]),
       {
         id: 'antrenor', name: T('Antrenör odası', "Coaches' office"),
-        note: sport ? T(`Takımın: ${L(sport.name)} (${L(sport.where)}).`, `Your team: ${L(sport.name)} (${L(sport.where)}).`) : T('Antrenör Kemal Hoca: "Bir spor seç, seçmelere gir!"', 'Coach Kemal: "Pick a sport and try out!"'),
+        note: sport ? T(`Takımın: ${L(sport.name)} (${L(sport.where)}).`, `Your team: ${L(sport.name)} (${L(sport.where)}).`) : T('Antrenör İrfan Hoca: "Bir spor seç, seçmelere gir!"', 'Coach İrfan: "Pick a sport and try out!"'),
         actions: sport ? [train] : [enroll],
       },
       { id: 'salon', name: T('Ana salon', 'Main hall'), note: T('Basketbol, voleybol ve futsal sahaları. Ayakkabı gıcırtıları yankılanıyor.', 'Basketball, volleyball and futsal courts. Squeaking shoes echo everywhere.'), actions: [] },
@@ -1724,7 +1724,7 @@ function socialActions(npc: NpcDef, ctx: GameCtx, f: number, lock: string | unde
         ctx.advance(5);
         const jokes = [
           T('"Temel ile Dursun kantine gitmiş…" diye başladın.', 'You started with "So Temel and Dursun walk into the canteen…"'),
-          T('Murat Hoca\'nın "Sessiz olun!" deyişini taklit ettin.', 'You did an impression of Mr. Murat saying "Quiet, please!"'),
+          T('Murat Zeytçi\'nin "Sessiz olun!" deyişini taklit ettin.', 'You did an impression of Mr. Zeytçi saying "Quiet, please!"'),
           T('"Neden matematik kitabı üzgünmüş? Çünkü çok problemi varmış!" dedin.', '"Why was the maths book sad? It had too many problems!"'),
         ];
         const joke = pickRandom(jokes);
@@ -1930,7 +1930,7 @@ function sideProgress(ctx: GameCtx): Map<string, string> {
 const listTr = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ve ${xs[xs.length - 1]}` : xs[0] ?? '');
 const listEn = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
 
-/** Kerem Abi and Selin Abla: the side quests they hand out this year, and handing them back in */
+/** Apo Abi and Aynur Abla: the side quests they hand out this year, and handing them back in */
 function questActions(npc: NpcDef, ctx: GameCtx, met: boolean): ActionView[] {
   const c = ctx.mc();
   const st = ctx.st;
@@ -2036,8 +2036,8 @@ function historyActions(npc: NpcDef, ctx: GameCtx, lock: string | undefined): Ac
     locked: lock,
     run: async () => {
       st.once.arkaTold = true; nudge(ctx, { loyalty: 3, heart: 2 }); ctx.befriend('burak', 20); ctx.befriend('ece', 20);
-      await say(`Önce yüzü kızardı, sonra güldü. "Demek sendin… O top hâlâ orada duruyor biliyor musun?" Elini omzuna koydu. "Sağ ol ufaklık. Bunu ${girl ? 'Burak\'a' : 'Ece\'ye'} de söyleyeceğim. Bir şeye ihtiyacın olursa bize gel."`,
-        `First they went red, then they laughed. "So it was you… That ball's still lying there, you know." A hand on your shoulder. "Thanks, little one. I'll tell ${girl ? 'Burak' : 'Ece'} too. If you ever need anything, come to us."`);
+      await say(`Önce yüzü kızardı, sonra güldü. "Demek sendin… O top hâlâ orada duruyor biliyor musun?" Elini omzuna koydu. "Sağ ol ufaklık. Bunu ${girl ? 'Arda\'ya' : 'Özge\'ye'} de söyleyeceğim. Bir şeye ihtiyacın olursa bize gel."`,
+        `First they went red, then they laughed. "So it was you… That ball's still lying there, you know." A hand on your shoulder. "Thanks, little one. I'll tell ${girl ? 'Arda' : 'Özge'} too. If you ever need anything, come to us."`);
     },
   });
   if ((h.includes('arka-tell') || h.includes('arka-gossip')) && !done('snitchSorry')) out.push({
@@ -2114,7 +2114,7 @@ function olderActions(npc: NpcDef, ctx: GameCtx, lock: string | undefined): Acti
         const tips: Array<[string, string]> = [
           ['Etüt 18:00\'de başlar. Beş dakika geç kalırsan belletmen yazar, üstüne bir de sana bozulur.', "Study time starts at 18:00. Five minutes late and the belletmen writes you up, and holds it against you too."],
           ['Gece Selim Hoca fenerle dolaşır. Işığına girmezsen seni görmez; gir, yandın.', "At night Mr. Selim walks round with a torch. Stay out of its beam and he won't see you; step into it and you're done."],
-          ['Ödevi aldığın gün bitir. Ertesi sabah defterde yoksa Murat Hoca sıfır verir, tartışması yok.', "Finish your homework the day you get it. If it isn't in your notebook the next morning, Mr. Murat gives you a zero, no arguing."],
+          ['Ödevi aldığın gün bitir. Ertesi sabah defterde yoksa Murat Zeytçi sıfır verir, tartışması yok.', "Finish your homework the day you get it. If it isn't in your notebook the next morning, Mr. Zeytçi gives you a zero, no arguing."],
           ['Disiplin puanı silinir mi? Silinir. Temiz geçen her gün biraz düşer; yeter ki üst üste batırma.', "Do discipline points go away? They do. Each clean day takes a few off; just don't keep messing up."],
           ['Bir grubun olsun. Arkanda birileri varken sana bulaşan da azalır.', "Find your group. With people behind you, fewer people mess with you."],
           ['Pazartesi 08:10\'da bayrak töreni var. Kahvaltıyı uzatma, sıraya geç kalan hemen göze batar.', "The flag ceremony is Monday at 08:10. Don't linger over breakfast; anyone late to the line stands out at once."],
@@ -2829,8 +2829,8 @@ function cemilActions(ctx: GameCtx): ActionView[] {
           if (first) ctx.ch.respect += 10;
           ctx.gain({ mood: 10, xp: first ? 40 : 10, attrs: { knowledge: 1 } });
           await say(first
-            ? careSay('"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Kerem\'den sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık', '"Checkmate? That\'s checkmate!" He stared at the board for a long time, then laughed. "You\'re the first to beat me since Kerem. Rematch tomorrow!" +10 respect',
-              '"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Selin\'den sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık', '"Checkmate? That\'s checkmate!" She stared at the board for a long time, then laughed. "You\'re the first to beat me since Selin. Rematch tomorrow!" +10 respect')
+            ? careSay('"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Apo\'dan sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık', '"Checkmate? That\'s checkmate!" He stared at the board for a long time, then laughed. "You\'re the first to beat me since Apo. Rematch tomorrow!" +10 respect',
+              '"Mat mı? Bu mat!" Uzun uzun tahtaya baktı, sonra güldü. "Aynur\'dan sonra beni yenen ilk sensin. Yarın rövanş!" +10 saygınlık', '"Checkmate? That\'s checkmate!" She stared at the board for a long time, then laughed. "You\'re the first to beat me since Aynur. Rematch tomorrow!" +10 respect')
             : careSay('"Yine mi? Sen bu işi öğrendin evlat."', '"Again? You\'ve got the hang of this, lad."', '"Yine mi? Sen bu işi öğrendin kızım."', '"Again? You\'ve got the hang of this, dear."'));
         } else {
           ctx.befriend(CEMIL, 3); ctx.gain({ attrs: { knowledge: 1 } });

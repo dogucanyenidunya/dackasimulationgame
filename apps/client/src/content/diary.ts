@@ -16,7 +16,7 @@ function chooser(seed: string) {
   return <X,>(xs: X[]): X => { h = Math.imul(h ^ (h >>> 13), 2246822519) >>> 0; return xs[h % xs.length]; };
 }
 
-/** Turkish "de/da" after a name (Mert de, Zeynep de, Burak da) */
+/** Turkish "de/da" after a name (Ceren de, Anıl da, Arda da) */
 function daDe(names: string): string {
   const v = [...names].reverse().find((ch) => 'aıoueiöüAIOUEİÖÜ'.includes(ch))?.toLocaleLowerCase('tr-TR') ?? 'e';
   return 'aıou'.includes(v) ? 'da' : 'de';

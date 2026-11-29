@@ -52,7 +52,7 @@ function placesOf(targets: string[]): string {
   return targets.map((id) => { const l = LOCATIONS.find((x) => x.id === id); return l ? L(l.name) : ''; }).filter(Boolean).join(' / ');
 }
 
-/** the jobs you've taken on and haven't finished: side quests from Kerem Abi / Selin Abla, and a favor for an abi or abla
+/** the jobs you've taken on and haven't finished: side quests from Apo Abi / Aynur Abla, and a favor for an abi or abla
  *  (each with what to do next and where); a click shows the mission it belongs to */
 function takenHtml(c: MissionCtx): string {
   const rows: string[] = [];
@@ -87,7 +87,7 @@ function takenHtml(c: MissionCtx): string {
   return `
     <div class="taken-box">
       <div class="taken-head">${L({ tr: '📌 Üstlendiğin işler', en: '📌 Jobs you have taken on' })}</div>
-      ${rows.length ? rows.join('') : `<div class="taken-empty">${L({ tr: 'Şu an üstlendiğin bir iş yok. Kerem Abi (Erkek Yurdu önü) ve Selin Abla (Kız Yurdu önü) yan görev verir; Yurt Meydanı\'ndaki öteki abi ve ablalara "Yardım teklif et" diyebilirsin.', en: 'Nothing on your plate right now. Kerem Abi (boys\' dorm door) and Selin Abla (girls\' dorm door) hand out side quests; you can offer to help the other older students on the dorm plaza.' })}</div>`}
+      ${rows.length ? rows.join('') : `<div class="taken-empty">${L({ tr: 'Şu an üstlendiğin bir iş yok. Apo Abi (Erkek Yurdu önü) ve Aynur Abla (Kız Yurdu önü) yan görev verir; Yurt Meydanı\'ndaki öteki abi ve ablalara "Yardım teklif et" diyebilirsin.', en: 'Nothing on your plate right now. Apo Abi (boys\' dorm door) and Aynur Abla (girls\' dorm door) hand out side quests; you can offer to help the other older students on the dorm plaza.' })}</div>`}
     </div>`;
 }
 

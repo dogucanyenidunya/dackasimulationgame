@@ -223,26 +223,26 @@ export const MISSIONS: Mission[] = [
     failed: (c) => c.st.once.matchMissed === true && !c.st.once.matchWatched,
     reward: { xp: 60, text: { tr: 'Maç gecesinin anısı · +moral', en: 'A match night to remember · +mood' } },
   },
-  // ---- side quests: taken from Kerem Abi (boys' dorm door) and Selin Abla (girls' dorm door), new ones every year ----
+  // ---- side quests: taken from Apo Abi (boys' dorm door) and Aynur Abla (girls' dorm door), new ones every year ----
   {
     id: 'abilerle_tanis', kind: 'side', giver: QUEST_GIVERS.abi, giverAt: { tr: 'Erkek Yurdu önü', en: "boys' dorm door" }, year: 1,
     title: { tr: 'Abilerini Tanı', en: 'Meet the Abis' },
-    desc: { tr: 'Kerem Abi\'nin görevi: okulun abilerinden üçüyle tanış, seni bilsinler. Sonra Erkek Yurdu\'nun önüne dön ve Kerem Abi\'ye anlat.', en: "Kerem Abi's task: get to know three of the school's older boys, so they know who you are. Then go back to the boys' dorm door and tell Kerem Abi." },
+    desc: { tr: 'Apo Abi\'nin görevi: okulun abilerinden üçüyle tanış, seni bilsinler. Sonra Erkek Yurdu\'nun önüne dön ve Apo Abi\'ye anlat.', en: "Apo Abi's task: get to know three of the school's older boys, so they know who you are. Then go back to the boys' dorm door and tell Apo Abi." },
     requires: [],
     objectives: [
       { id: 'meet', text: { tr: '3 abiyle tanış', en: 'Meet 3 abis' }, done: (c) => metCount(c, false) >= 3, progress: (c) => `${Math.min(3, metCount(c, false))}/3`, targets: at('yurt_meydani', 'merkez_meydan') },
-      { id: 'report', text: { tr: 'Kerem Abi\'ye anlat (Erkek Yurdu önü)', en: "Tell Kerem Abi (boys' dorm door)" }, done: (c) => handedIn(c, 'abilerle_tanis'), targets: at('erkek_yurdu') },
+      { id: 'report', text: { tr: 'Apo Abi\'ye anlat (Erkek Yurdu önü)', en: "Tell Apo Abi (boys' dorm door)" }, done: (c) => handedIn(c, 'abilerle_tanis'), targets: at('erkek_yurdu') },
     ],
     reward: { xp: 60 },
   },
   {
     id: 'ablalarla_tanis', kind: 'side', giver: QUEST_GIVERS.abla, giverAt: { tr: 'Kız Yurdu önü', en: "girls' dorm door" }, year: 1,
     title: { tr: 'Ablalarını Tanı', en: 'Meet the Ablas' },
-    desc: { tr: 'Selin Abla\'nın görevi: okulun ablalarından üçüyle tanış, seni bilsinler. Sonra Kız Yurdu\'nun önüne dön ve Selin Abla\'ya anlat.', en: "Selin Abla's task: get to know three of the school's older girls, so they know who you are. Then go back to the girls' dorm door and tell Selin Abla." },
+    desc: { tr: 'Aynur Abla\'nın görevi: okulun ablalarından üçüyle tanış, seni bilsinler. Sonra Kız Yurdu\'nun önüne dön ve Aynur Abla\'ya anlat.', en: "Aynur Abla's task: get to know three of the school's older girls, so they know who you are. Then go back to the girls' dorm door and tell Aynur Abla." },
     requires: [],
     objectives: [
       { id: 'meet', text: { tr: '3 ablayla tanış', en: 'Meet 3 ablas' }, done: (c) => metCount(c, true) >= 3, progress: (c) => `${Math.min(3, metCount(c, true))}/3`, targets: at('yurt_meydani', 'merkez_meydan') },
-      { id: 'report', text: { tr: 'Selin Abla\'ya anlat (Kız Yurdu önü)', en: "Tell Selin Abla (girls' dorm door)" }, done: (c) => handedIn(c, 'ablalarla_tanis'), targets: at('kiz_yurdu') },
+      { id: 'report', text: { tr: 'Aynur Abla\'ya anlat (Kız Yurdu önü)', en: "Tell Aynur Abla (girls' dorm door)" }, done: (c) => handedIn(c, 'ablalarla_tanis'), targets: at('kiz_yurdu') },
     ],
     reward: { xp: 60 },
   },
