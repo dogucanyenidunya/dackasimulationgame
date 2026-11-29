@@ -139,11 +139,10 @@ const TILE_PAINTERS: Record<number, (ctx: Ctx, ox: number) => void> = {
     c.fillStyle = 'rgba(122,112,96,0.45)'; c.fillRect(o, 13, 32, 6);
   },
   // ----- interior tiles (dorm study room / sleeping room) -----
-  17: (c, o) => { // wooden floor
-    c.fillStyle = '#c79a66'; c.fillRect(o, 0, 32, 32);
-    c.fillStyle = '#b5874f'; for (let y = 0; y < 32; y += 8) c.fillRect(o, y, 32, 1);
-    c.fillStyle = '#a97b45'; c.fillRect(o + 11, 0, 1, 8); c.fillRect(o + 25, 8, 1, 8); c.fillRect(o + 6, 16, 1, 8); c.fillRect(o + 19, 24, 1, 8);
-    c.fillStyle = '#d6aa76'; c.fillRect(o + 2, 3, 6, 1); c.fillRect(o + 16, 19, 5, 1);
+  17: (c, o) => { // the light grey floor covering (the baked rooms draw the real one)
+    c.fillStyle = '#cdd0d2'; c.fillRect(o, 0, 32, 32);
+    c.fillStyle = 'rgba(95,104,112,0.22)'; c.fillRect(o, 0, 32, 1); c.fillRect(o, 0, 1, 32);
+    c.fillStyle = 'rgba(90,98,106,0.18)'; c.fillRect(o + 7, 11, 1, 1); c.fillRect(o + 22, 25, 1, 1); c.fillRect(o + 18, 6, 1, 1);
   },
   18: (c, o) => { // interior wall
     c.fillStyle = '#efe6d6'; c.fillRect(o, 0, 32, 32);

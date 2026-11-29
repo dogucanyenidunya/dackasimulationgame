@@ -1,5 +1,5 @@
 // The walkable rooms (dorm, classroom, dining hall), baked into one smooth picture per room at ART_RES times the
-// world's resolution: a continuous plank floor instead of a repeated tile, plaster walls with a skirting board,
+// world's resolution: one continuous light grey floor covering instead of a repeated tile, plaster walls with a skirting board,
 // furniture drawn with shading and soft shadows, daylight falling in from the windows and shade along the walls.
 // The room's tile layer stays underneath, invisible, for collisions.
 import Phaser from 'phaser';
@@ -31,24 +31,33 @@ function softShadow(c: Ctx, x: number, y: number, w: number, h: number, a = 0.28
 
 // ---------- floor and walls ----------
 
-/** oak planks running east–west across the whole room, each its own length and shade */
+/** a light grey vinyl floor covering laid in large square sheets: each sheet a shade of its own, fine seams between
+ *  them, a fleck in the surface and a soft sheen */
 function floor(c: Ctx, W: number, H: number) {
-  c.fillStyle = '#b8874f'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#cdd0d2'; c.fillRect(0, 0, W, H);
   const r = rng(717);
-  for (let y = 0; y < H; y += 8) {
-    let x = -r() * 60;
-    while (x < W) {
-      const len = 44 + r() * 56, tone = r();
-      const base = tone < 0.2 ? '#bf8f58' : tone > 0.8 ? '#d3a870' : '#c99b63';
-      rr(c, x + 0.4, y + 0.4, len - 0.8, 7.2, 0.6, base);
-      c.fillStyle = lin(c, 0, y, 0, y + 8, [[0, 'rgba(255,240,210,0.22)'], [0.5, 'rgba(255,255,255,0)'], [1, 'rgba(70,40,15,0.18)']]);
-      c.fillRect(x + 0.4, y + 0.4, len - 0.8, 7.2);
-      c.strokeStyle = 'rgba(110,70,30,0.22)'; c.lineWidth = 0.35;
-      for (let k = 0; k < 2; k++) { const gy = y + 2 + r() * 4; c.beginPath(); c.moveTo(x + 2, gy); c.bezierCurveTo(x + len * 0.3, gy - 0.8, x + len * 0.6, gy + 0.8, x + len - 2, gy); c.stroke(); }
-      if (r() < 0.25) { c.fillStyle = 'rgba(100,60,25,0.35)'; c.beginPath(); c.ellipse(x + 8 + r() * (len - 16), y + 4, 1.4, 0.8, 0, 0, Math.PI * 2); c.fill(); } // knot
-      x += len;
-    }
+  const S = 64;
+  for (let y = 0; y < H; y += S) for (let x = 0; x < W; x += S) {
+    const tone = r();
+    c.fillStyle = tone < 0.25 ? '#c8cbce' : tone > 0.75 ? '#d3d6d8' : '#cdd0d3';
+    c.fillRect(x, y, S, S);
+    // a faint sheen across each sheet, lighter towards its top-left
+    c.fillStyle = lin(c, x, y, x + S, y + S, [[0, 'rgba(255,255,255,0.16)'], [0.6, 'rgba(255,255,255,0)'], [1, 'rgba(60,70,80,0.05)']]);
+    c.fillRect(x, y, S, S);
   }
+  // flecks in the vinyl
+  for (let i = 0; i < (W * H) / 70; i++) {
+    const t = r();
+    c.fillStyle = t < 0.45 ? 'rgba(90,98,106,0.16)' : t < 0.8 ? 'rgba(255,255,255,0.45)' : 'rgba(140,150,160,0.22)';
+    c.fillRect(r() * W, r() * H, 0.5 + r() * 0.7, 0.5 + r() * 0.7);
+  }
+  // the seams between the sheets
+  c.strokeStyle = 'rgba(95,104,112,0.22)'; c.lineWidth = 0.45;
+  for (let x = S; x < W; x += S) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  for (let y = S; y < H; y += S) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 0.35;
+  for (let x = S; x < W; x += S) { c.beginPath(); c.moveTo(x + 0.6, 0); c.lineTo(x + 0.6, H); c.stroke(); }
+  for (let y = S; y < H; y += S) { c.beginPath(); c.moveTo(0, y + 0.6); c.lineTo(W, y + 0.6); c.stroke(); }
 }
 
 function plaster(c: Ctx, x: number, y: number, w: number, h: number, seed: number) {
