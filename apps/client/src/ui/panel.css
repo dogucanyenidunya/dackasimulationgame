@@ -47,20 +47,20 @@
 .overlay.panel .npc-profile .npc-tags span { background: rgba(255, 255, 255, 0.04); border-color: rgba(201, 163, 86, 0.35); color: var(--p-ink); border-radius: 2px; }
 .overlay.panel .npc-profile .npc-tags .npc-type { background: var(--p-wine); border-color: var(--p-wine-hi); color: #fbe9d0; }
 
-.overlay.panel .tabs { gap: 0; margin: 16px 0 10px; border-bottom: 1px solid rgba(201, 163, 86, 0.25); }
-.overlay.panel .tabs button {
+:is(.overlay.panel, .overlay.modal) .tabs { gap: 0; margin: 16px 0 10px; border-bottom: 1px solid rgba(201, 163, 86, 0.25); }
+:is(.overlay.panel, .overlay.modal) .tabs button {
   font-family: var(--p-title); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
   padding: 9px 14px 8px; border: none; border-radius: 0; background: none; color: var(--p-mute); position: relative;
   transition: color 0.15s;
 }
-.overlay.panel .tabs button:hover { color: var(--p-ink); }
-.overlay.panel .tabs button.on { color: var(--p-gold-hi); background: none; }
-.overlay.panel .tabs button.on::after {
+:is(.overlay.panel, .overlay.modal) .tabs button:hover { color: var(--p-ink); }
+:is(.overlay.panel, .overlay.modal) .tabs button.on { color: var(--p-gold-hi); background: none; }
+:is(.overlay.panel, .overlay.modal) .tabs button.on::after {
   content: ''; position: absolute; left: 10%; right: 10%; bottom: -1px; height: 2px;
   background: linear-gradient(90deg, rgba(240, 214, 154, 0), var(--p-gold-hi), rgba(240, 214, 154, 0)); box-shadow: 0 0 8px rgba(240, 214, 154, 0.6);
 }
-.overlay.panel .tabs button.locked { color: #9aa0ab; }
-.overlay.panel .tabs button.locked.on { color: var(--p-gold-hi); }
+:is(.overlay.panel, .overlay.modal) .tabs button.locked { color: #9aa0ab; }
+:is(.overlay.panel, .overlay.modal) .tabs button.locked.on { color: var(--p-gold-hi); }
 
 /* ---------- the room's text and its actions ---------- */
 .overlay.panel .room-note { color: var(--p-ink); font-size: 14.5px; line-height: 1.6; margin: 14px 0 16px; }

@@ -711,6 +711,15 @@ body.touch .collapse-btn { padding: 6px 8px; font-size: 15px; top: 2px; right: 2
 /* secret skills in the profile */
 .secret-row { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .secret-row span, .secret-none { font-size: 13px; color: #5b6266; line-height: 1.35; }
+.tm-list { display: grid; gap: 10px; margin: 8px 0 4px; }
+.tm-ends { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; }
+.tm-row.lo .tm-lo, .tm-row.hi .tm-hi { color: var(--p-gold-hi, #b8862f); }
+.tm-bar { position: relative; height: 8px; margin: 4px 0; border-radius: 4px; background: linear-gradient(90deg, rgba(120, 170, 220, 0.45), rgba(255, 255, 255, 0.08) 50%, rgba(224, 122, 95, 0.45)); }
+.tm-mid { position: absolute; left: 50%; top: -2px; width: 1px; height: 12px; background: rgba(255, 255, 255, 0.45); }
+.tm-gate { position: absolute; top: -3px; width: 1px; height: 14px; border-left: 1px dashed rgba(242, 193, 78, 0.8); }
+.tm-mark { position: absolute; top: -4px; width: 8px; height: 16px; margin-left: -4px; border-radius: 3px; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+.tm-sk { font-size: 11px; font-weight: 600; opacity: 0.75; }
+.tm-sk.open { opacity: 1; color: var(--p-gold-hi, #b8862f); }
 
 /* development (levels, points and perks) in the profile */
 .profile-card .attr.has-btn { grid-template-columns: 100px 1fr 34px 44px; }
@@ -729,3 +738,8 @@ body.touch .collapse-btn { padding: 6px 8px; font-size: 15px; top: 2px; right: 2
 .lvl-tag { font-size: 11.5px; opacity: 0.85; margin-top: 2px; }
 .lvl-tag.pts { color: var(--gold); font-weight: 800; opacity: 1; }
 .attr-eff { font-size: 11.5px; color: #7a7f82; margin: -3px 0 6px; line-height: 1.3; }
+
+/* the profile's tabs are the panel's underlined tabs, not the modal's framed plates */
+.overlay.modal > .card.profile-card .tabs button,
+.overlay.modal > .card.profile-card .tabs button:hover:not(:disabled) { border: none; border-radius: 0; background: none; box-shadow: none; }
+.overlay.modal > .card.profile-card .tabs { flex-wrap: nowrap; }

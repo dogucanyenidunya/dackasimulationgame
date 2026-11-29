@@ -8,8 +8,9 @@ import {
   ATTRS, mixLabel, traitMix, type AttrId, type CharacterData,
 } from '../content/character';
 import { ATTR_STEP, PERKS, XP_PER_LEVEL, attrPoints, levelOf, levelProgress, perkPoints, type PerkId } from '../game/growth';
-import { SUBJECTS, YEAR1_XP, attrCap, average, behaviorGrade, grade, type PlayerState } from '../game/state';
-import { SECRETS } from '../game/secrets';
+import { SUBJECTS, YEAR1_XP, attrCap, average, behaviorGrade, grade, type AxisId, type PlayerState } from '../game/state';
+import { SECRETS, SECRET_AT } from '../game/secrets';
+import { AXES } from '../game/dilemmas';
 import { focusLine } from '../game/focus';
 import { weekday } from '../game/schedule';
 
@@ -218,6 +219,34 @@ function secretsHtml(st: PlayerState): string {
   const head = `<div class="field-label" style="margin-top:12px">${L({ tr: 'Gizli yeteneklerin', en: 'Your secret skills' })} · ${mine.length}/${SECRETS.length}</div>`;
   if (!mine.length) return `${head}<div class="secret-none">${L({ tr: 'Henüz yok. Nasıl biri olduğun bazılarını açacak.', en: 'None yet. Who you become will open some.' })}</div>`;
   return head + mine.map((s) => `<div class="secret-row"><b>✨ ${esc(L(s.name))}</b><span>${esc(L(s.effect))}</span></div>`).join('');
+}
+
+/** your temperament in the profile: the six axes your choices push you along, and at each end the secret skill that
+ *  opens once you lean SECRET_AT that way (its name stays hidden until then; how far you've got doesn't) */
+type ProfileTab = 'general' | 'growth' | 'temper';
+const PROFILE_TABS: ProfileTab[] = ['general', 'growth', 'temper'];
+
+function temperHtml(st: PlayerState): string {
+  const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+  const end = (axis: AxisId, dir: 1 | -1, v: number) => {
+    const sec = SECRETS.find((x) => x.axis === axis && x.dir === dir)!;
+    if (st.secrets.includes(sec.id)) return `<span class="tm-sk open" title="${esc(L(sec.effect))}">✨ ${esc(L(sec.name))}</span>`;
+    const got = Math.max(0, Math.round(v * dir));
+    return `<span class="tm-sk">🔒 ${Math.min(got, SECRET_AT)}/${SECRET_AT}</span>`;
+  };
+  const rows = AXES.map((a) => {
+    const v = st.temper[a.id] ?? 0;
+    const pct = 50 + v / 2; // −100…100 → 0…100%
+    const lean = Math.abs(v) < 5 ? '' : v < 0 ? ' lo' : ' hi';
+    return `<div class="tm-row${lean}">
+      <div class="tm-ends"><span class="tm-lo">${esc(L(a.lo))}</span><span class="tm-hi">${esc(L(a.hi))}</span></div>
+      <div class="tm-bar"><i class="tm-gate" style="left:${50 - SECRET_AT / 2}%"></i><i class="tm-mid"></i><i class="tm-gate" style="left:${50 + SECRET_AT / 2}%"></i><b class="tm-mark" style="left:${pct}%"></b></div>
+      <div class="tm-ends">${end(a.id, -1, v)}${end(a.id, 1, v)}</div>
+    </div>`;
+  }).join('');
+  return `<div class="field-label" style="margin-top:12px">${L({ tr: 'Mizacın', en: 'Your temperament' })}</div>
+    <div class="secret-none">${L({ tr: `Yaptığın seçimler seni bu eksenlerde bir yana iter. Bir uca doğru ${SECRET_AT}\'i geçince o ucun gizli yeteneği açılır (çizgiler eşiği gösterir); açılan yetenek sende kalır.`, en: `Your choices push you one way or the other on these axes. Lean past ${SECRET_AT} towards an end and its secret skill opens (the lines mark the threshold); once open, it's yours to keep.` })}</div>
+    <div class="tm-list">${rows}</div>`;
 }
 
 export class Hud {
@@ -723,6 +752,8 @@ export class Hud {
       return `<div class="sum-row"><span>${L(s.name)}</span><b>${avg === null ? '—' : avg}</b></div>`;
     }).join('');
     let note = '';
+    // opens on Gelişim when there are points to spend
+    let tab: ProfileTab = grow && (attrPoints(st.growth) || perkPoints(st.growth)) ? 'growth' : 'general';
     const render = () => {
       const g = st.growth, pts = attrPoints(g), perkPts = perkPoints(g), cap = attrCap(grade(st.year));
       const attrRow = (a: (typeof ATTRS)[number]) => {
@@ -739,27 +770,42 @@ export class Hud {
           : grow ? `<button type="button" class="grow-btn" data-perk="${p.id}" ${perkPts > 0 && meets ? '' : 'disabled'}>${L({ tr: 'Seç', en: 'Pick' })}</button>` : '';
         return `<div class="perk-row${owned ? ' owned' : ''}"><div><b>${p.icon} ${esc(L(p.name))}</b><span>${esc(L(p.desc))} · ${esc(attrName)} ${p.need}${meets ? '' : ` (${Math.round(c.attributes[p.attr])})`}</span></div>${state}</div>`;
       };
+      const pts0 = pts || perkPts;
+      const tabName = (id: ProfileTab) => ({
+        general: L({ tr: 'Genel', en: 'Overview' }),
+        growth: `${L({ tr: 'Gelişim', en: 'Development' })}${pts0 ? ' •' : ''}`,
+        temper: L({ tr: 'Mizaç', en: 'Temper' }),
+      }[id]);
+      const pages: Record<ProfileTab, string> = {
+        general: `
+          <div class="sum-row"><span>${L({ tr: 'Kişilik', en: 'Personality' })}</span><b class="trait"></b></div>
+          <div class="sum-row"><span>${L({ tr: 'Dönem odağı', en: 'Term focus' })}</span><b>${focusLine(st)}</b></div>
+          <div class="sum-row"><span>${L({ tr: 'Seviye', en: 'Level' })}</span><b>${levelOf(g)}</b></div>
+          <div class="attr"><span>${L({ tr: 'Saygınlık', en: 'Respect' })}</span><div class="attr-bar respect"><i style="width:${c.respect / 10}%"></i></div><b>${c.respect}</b></div>
+          <div class="sum-row"><span>${L({ tr: 'Disiplin puanı (düşük iyidir)', en: 'Discipline points (lower is better)' })}</span><b>${st.discipline} · ${L(behaviorGrade(st.discipline))}</b></div>
+          <div class="field-label" style="margin-top:14px">${L({ tr: 'Ders ortalamaları', en: 'Subject averages' })}</div>
+          ${grades}`,
+        growth: `
+          <div class="field-label">⭐ ${L({ tr: 'Gelişim', en: 'Development' })} · ${L({ tr: 'Seviye', en: 'Level' })} ${levelOf(g)}</div>
+          <div class="lvl-line"><div class="attr-bar lvl"><i style="width:${(levelProgress(g) / XP_PER_LEVEL) * 100}%"></i></div><span>${levelProgress(g)}/${XP_PER_LEVEL} XP</span></div>
+          <div class="sum-row"><span>${L({ tr: 'Gelişim puanı', en: 'Development points' })}</span><b class="${pts ? 'pts-on' : ''}">${pts}</b></div>
+          <div class="grow-help">${L({ tr: `Her ${XP_PER_LEVEL} XP bir seviye: bir özelliğine +${ATTR_STEP} ver (bu yılın sınırı ${cap}). Her 3 seviyede bir yetenek seçersin. XP'n azalmaz.`, en: `Every ${XP_PER_LEVEL} XP is a level: give one attribute +${ATTR_STEP} (this year's ceiling is ${cap}). Every 3 levels you pick a perk. Your XP doesn't go down.` })}</div>
+          ${ATTRS.map(attrRow).join('')}
+          <div class="field-label" style="margin-top:12px">${L({ tr: 'Yetenekler', en: 'Perks' })} · ${g.perks.length}/${PERKS.length}${perkPts ? ` · <span class="pts-on">${L({ tr: `${perkPts} seçim hakkın var`, en: `${perkPts} to pick` })}</span>` : ''}</div>
+          ${PERKS.map(perkRow).join('')}
+          ${note ? `<div class="grow-note">${esc(note)}</div>` : ''}`,
+        temper: `${temperHtml(st)}${secretsHtml(st)}`,
+      };
       body.innerHTML = `
         <div class="profile-head"><canvas width="144" height="144"></canvas><div><h2></h2><div class="modal-sub age"></div></div></div>
-        <div class="sum-row"><span>${L({ tr: 'Kişilik', en: 'Personality' })}</span><b class="trait"></b></div>
-        <div class="sum-row"><span>${L({ tr: 'Dönem odağı', en: 'Term focus' })}</span><b>${focusLine(st)}</b></div>
-        <div class="field-label" style="margin-top:12px">⭐ ${L({ tr: 'Gelişim', en: 'Development' })} · ${L({ tr: 'Seviye', en: 'Level' })} ${levelOf(g)}</div>
-        <div class="lvl-line"><div class="attr-bar lvl"><i style="width:${(levelProgress(g) / XP_PER_LEVEL) * 100}%"></i></div><span>${levelProgress(g)}/${XP_PER_LEVEL} XP</span></div>
-        <div class="sum-row"><span>${L({ tr: 'Gelişim puanı', en: 'Development points' })}</span><b class="${pts ? 'pts-on' : ''}">${pts}</b></div>
-        <div class="grow-help">${L({ tr: `Her ${XP_PER_LEVEL} XP bir seviye: bir özelliğine +${ATTR_STEP} ver (bu yılın sınırı ${cap}). Her 3 seviyede bir yetenek seçersin. XP'n azalmaz.`, en: `Every ${XP_PER_LEVEL} XP is a level: give one attribute +${ATTR_STEP} (this year's ceiling is ${cap}). Every 3 levels you pick a perk. Your XP doesn't go down.` })}</div>
-        ${ATTRS.map(attrRow).join('')}
-        <div class="attr"><span>${L({ tr: 'Saygınlık', en: 'Respect' })}</span><div class="attr-bar respect"><i style="width:${c.respect / 10}%"></i></div><b>${c.respect}</b></div>
-        <div class="field-label" style="margin-top:12px">${L({ tr: 'Yetenekler', en: 'Perks' })} · ${g.perks.length}/${PERKS.length}${perkPts ? ` · <span class="pts-on">${L({ tr: `${perkPts} seçim hakkın var`, en: `${perkPts} to pick` })}</span>` : ''}</div>
-        ${PERKS.map(perkRow).join('')}
-        ${note ? `<div class="grow-note">${esc(note)}</div>` : ''}
-        ${secretsHtml(st)}
-        <div class="sum-row" style="margin-top:10px"><span>${L({ tr: 'Disiplin puanı (düşük iyidir)', en: 'Discipline points (lower is better)' })}</span><b>${st.discipline} · ${L(behaviorGrade(st.discipline))}</b></div>
-        <div class="field-label" style="margin-top:14px">${L({ tr: 'Ders ortalamaları', en: 'Subject averages' })}</div>
-        ${grades}
+        <div class="tabs">${PROFILE_TABS.map((id) => `<button type="button" data-tab="${id}" class="${id === tab ? 'on' : ''}">${tabName(id)}</button>`).join('')}</div>
+        <div class="profile-page">${pages[tab]}</div>
         <div style="margin-top:14px;text-align:right"><button type="button" class="primary" data-close>${t('close')}</button></div>`;
       body.querySelector('h2')!.textContent = `${c.first} ${c.last}`;
       body.querySelector('.age')!.textContent = t('age_line', { home: c.hometown });
-      body.querySelector('.trait')!.textContent = mixLabel(traitMix(c));
+      const trait = body.querySelector('.trait');
+      if (trait) trait.textContent = mixLabel(traitMix(c));
+      body.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab as ProfileTab; note = ''; render(); body.scrollTop = 0; }));
       paintCharacter(body.querySelector('canvas')!, c.look, 0, 0, { bust: true });
       body.querySelectorAll<HTMLButtonElement>('[data-attr]').forEach((b) => b.addEventListener('click', () => { note = grow!.spendAttr(b.dataset.attr as AttrId) ?? ''; render(); }));
       body.querySelectorAll<HTMLButtonElement>('[data-perk]').forEach((b) => b.addEventListener('click', () => { note = grow!.pickPerk(b.dataset.perk as PerkId) ?? ''; render(); }));
