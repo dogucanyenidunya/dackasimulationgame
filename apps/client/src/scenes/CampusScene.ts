@@ -852,6 +852,7 @@ export class CampusScene extends Phaser.Scene {
       },
       onChat: (id, name, text) => { this.hud.addChatLine(name, text); this.bubbleAbove(this.peers.get(id)?.sprite, text); },
       onEmote: (id, e) => this.bubbleAbove(this.peers.get(id)?.sprite, e),
+      onAct: (id, act) => this.showPeerAct(id, act),
       onFriend: (from, kind) => void this.onFriendNudge(from, kind),
       onPeer: (from, msg) => void this.peerPlay?.onMessage(from, msg),
     });
@@ -870,6 +871,7 @@ export class CampusScene extends Phaser.Scene {
       // a game screen holds you still (like the match screen); online, your clock catches up afterwards
       setPlaying: (on) => { this.watching = on; this.player.setVelocity(0, 0); if (!on) this.refreshClockAndNeeds(); },
       openChat: () => { this.player.setVelocity(0, 0); this.hud.openChat(); },
+      announce: (key, icon, text) => this.announce(key, icon, text, 0),
       uiHost: document.body,
     });
     this.peerPlay.emote = (e) => { this.mp?.emote(e); this.bubbleAbove(this.player, e); };
@@ -1149,6 +1151,7 @@ export class CampusScene extends Phaser.Scene {
 
   private enterLibrary() {
     if (!this.room) this.outdoorZoom = this.cameras.main.zoom;
+    this.announce('enter-library', '📚', { tr: 'kütüphaneye girdi', en: 'went into the library' }, 300_000);
     this.room = 'library';
     this.player.setPosition((LIB_OX + LIB_SPAWN[0]) * TILE, LIB_SPAWN[1] * TILE).setVelocity(0, 0);
     this.dir = 3;
@@ -1308,6 +1311,7 @@ export class CampusScene extends Phaser.Scene {
 
   private enterDining() {
     if (!this.room) this.outdoorZoom = this.cameras.main.zoom;
+    this.announce('enter-dining', '🍽', { tr: 'yemekhaneye girdi', en: 'went into the dining hall' }, 300_000);
     this.room = 'dining';
     // in by the door you came to: the west one or the east one
     const spawn = this.lastDoor && this.lastDoor.x >= 48 ? DINING_SPAWN_EAST : DINING_SPAWN;
@@ -3670,6 +3674,73 @@ export class CampusScene extends Phaser.Scene {
     if (last && last.kind === e.kind && last.a === e.a && last.b === e.b) return;
     j.push({ at: c.day * 1440 + c.minutes, ...e });
     if (j.length > 80) j.splice(0, j.length - 80);
+    this.announceFromLog(e);
+  }
+
+  // ---------- the activity feed (online): what you do, told to the others, and what they do ----------
+
+  private announced = new Map<string, number>();
+
+  /** tells the other players something you did (once per `key` within `coolMs`, so nothing floods the feed) */
+  private announce(key: string, icon: string, text: { tr: string; en: string }, coolMs = 120_000) {
+    if (!this.mp) return;
+    const now = performance.now();
+    if (coolMs > 0 && now - (this.announced.get(key) ?? -Infinity) < coolMs) return;
+    this.announced.set(key, now);
+    this.mp.act({ icon, tr: text.tr, en: text.en });
+  }
+
+  /** the diary's notes that make a line for the others (what's private, like dilemmas or punishments, stays out) */
+  private announceFromLog(e: DiaryEvent) {
+    if (!this.mp) return;
+    if (e.kind === 'act') {
+      const label = e.b ?? '';
+      const acts: Record<string, [string, { tr: string; en: string }] | undefined> = {
+        study: ['📚', { tr: 'etütte ders çalışıyor', en: 'is studying at etüt' }],
+        homework: ['✏️', { tr: 'ödevini bitirdi', en: 'finished their homework' }],
+        read: ['📖', { tr: 'kitap okuyor', en: 'is reading a book' }],
+        tv: ['📺', { tr: 'televizyon izliyor', en: 'is watching TV' }],
+        browse: ['💻', { tr: 'bilgisayarda takılıyor', en: 'is on the computer' }],
+        game: label.includes('🎮') ? ['🎮', { tr: 'bilgisayarda oyun oynuyor', en: 'is playing a computer game' }] : undefined,
+        create: ['🎨', { tr: 'resim çiziyor', en: 'is drawing' }],
+        train: ['🏃', { tr: 'antrenmana gitti', en: 'went to training' }],
+        call: label.includes('📞') ? ['☎️', { tr: 'evi aradı', en: 'rang home' }] : undefined,
+        chess: ['♟️', { tr: 'satranç oynadı', en: 'played chess' }],
+        enroll: ['🏅', { tr: 'bir spor takımının seçmelerine girdi', en: 'tried out for a sports team' }],
+      };
+      const a = e.a ? acts[e.a] : undefined;
+      if (a) this.announce(`act-${e.a}`, a[0], a[1]);
+      return;
+    }
+    if (e.kind === 'lesson') {
+      const s = SUBJECTS.find((x) => L(x.name) === e.a);
+      if (s) this.announce('lesson', '🏫', { tr: `${s.name.tr} dersinde`, en: `is in ${s.name.en}` }, 600_000);
+    } else if (e.kind === 'pe') this.announce('lesson', '⚽', { tr: 'Beden Eğitimi dersinde', en: 'is in PE' }, 600_000);
+    else if (e.kind === 'mission') {
+      const m = MISSIONS.find((x) => L(x.title) === e.a);
+      if (m) this.announce(`mission-${m.id}`, '🎓', { tr: `"${m.title.tr}" görevini tamamladı`, en: `completed "${m.title.en}"` }, 0);
+    } else if (e.kind === 'friend' && e.a) this.announce(`friend-${e.a}`, '🤝', { tr: `${e.a} ile arkadaş oldu`, en: `became friends with ${e.a}` }, 0);
+    else if (e.kind === 'met' && e.a) this.announce(`met-${e.a}`, '👋', { tr: `${e.a} ile tanıştı`, en: `met ${e.a}` });
+    else if (e.kind === 'discover') {
+      const loc = LOCATIONS.find((l) => L(l.name) === e.a);
+      if (loc) this.announce(`disc-${loc.id}`, '🗺', { tr: `yeni bir yer keşfetti: ${loc.name.tr}`, en: `discovered a new place: ${loc.name.en}` }, 0);
+    } else if (e.kind === 'match') this.announce('match', '🏟', { tr: 'Spor Salonu\'nda maç izledi', en: 'watched the match in the Spor Salonu' });
+  }
+
+  /** a line from another player in your feed (their name in front; a friend's picked out; a click marks where they are) */
+  private showPeerAct(id: string, act: { icon: string; tr: string; en: string }) {
+    const peer = this.peers.get(id);
+    if (!peer) return;
+    const friend = this.friends.get(peer.profile.id)?.status === 'accepted';
+    this.hud.addFeedLine(peer.profile.name, act.icon, L(act), {
+      friend,
+      onClick: () => {
+        const p = this.peers.get(id);
+        if (!p) return;
+        if (p.room === 'campus' || p.room === 'tunnel') this.hud.setWaypoint({ x: Math.floor(p.tx / TILE), y: Math.floor(p.ty / TILE) });
+        else this.hud.toast(L({ tr: `${p.profile.name} şu an bir binanın içinde.`, en: `${p.profile.name} is inside a building right now.` }));
+      },
+    });
   }
 
   /** actions in the menus the diary notes on its own (the ones with a richer line of their own, and comings and goings, are left out) */
@@ -4692,6 +4763,7 @@ export class CampusScene extends Phaser.Scene {
     const after = levelOf(st.growth);
     if (after <= before) return;
     sfx.success();
+    this.announce('level', '⭐', { tr: `${after}. seviyeye çıktı`, en: `reached level ${after}` }, 0);
     const perk = Math.floor(after / 3) > Math.floor(before / 3);
     this.hud.toast(L({
       tr: `⭐ Seviye ${after}! Gelişim puanın var${perk ? ' ve yeni bir yetenek seçebilirsin' : ''}: profilinden (C) harca.`,
@@ -5058,6 +5130,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.room === 'dorm') { this.dir = 0; const p = bedPose(this.spots.bed[0], this.spots.bed[1]); tuckIn(this.player, p.x, p.y, p.head); } // (face up out of the pillow)
     this.sleepRun = { kind: 'sleep', msPerMin: Math.min(125 / 12, SLEEP_MS / toMorning), acc: 0, left: toMorning, total: toMorning, busy: false, events: this.nightEvents(toMorning) };
     this.hud.toast(L({ tr: '😴 İyi geceler…', en: '😴 Good night…' }));
+    this.announce('sleep', '😴', { tr: 'uyumaya gitti', en: 'went to bed' }, 600_000);
   }
 
   /** things that can happen while you sleep (more night challenges can be added here) */

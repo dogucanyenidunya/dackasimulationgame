@@ -779,3 +779,21 @@ body.touch .collapse-btn { padding: 6px 8px; font-size: 15px; top: 2px; right: 2
 .timetable-card .tt-time span { font-size: 11px; color: var(--p-mute, #9aa3b2); font-weight: 400; }
 .timetable-card .tt-break td { text-align: center; color: var(--p-mute, #9aa3b2); }
 .timetable-card .tt-note { margin-top: 10px; font-size: 12.5px; color: var(--p-mute, #9aa3b2); line-height: 1.45; }
+
+/* the activity feed (online): bottom right, above the controls line */
+.hud-feed { position: absolute; right: 12px; bottom: 36px; width: min(320px, calc(100vw - 24px)); display: flex; flex-direction: column; align-items: stretch; gap: 4px; pointer-events: auto; z-index: 2; }
+.hud-feed.hidden { display: none; }
+.hud-feed .feed-head { align-self: flex-end; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--p-gold, #c9a356); background: rgba(14, 20, 30, 0.72); border: 1px solid rgba(201, 163, 86, 0.35); border-radius: 2px; padding: 3px 8px; cursor: pointer; }
+.hud-feed.folded .feed-list { display: none; }
+.hud-feed .feed-list { display: flex; flex-direction: column; gap: 3px; }
+.hud-feed .feed-line { font-size: 12.5px; line-height: 1.35; color: #f6eedb; background: rgba(14, 20, 30, 0.78); border: 1px solid rgba(201, 163, 86, 0.25); border-radius: 2px; padding: 4px 8px; transition: opacity 1.5s; animation: feed-in 0.25s ease-out; }
+.hud-feed .feed-line b { font-weight: 700; }
+.hud-feed .feed-line.friend { border-color: rgba(240, 214, 154, 0.7); }
+.hud-feed .feed-line.friend b { color: var(--p-gold-hi, #f0d69a); }
+.hud-feed .feed-line.clickable { cursor: pointer; }
+.hud-feed .feed-line.clickable:hover { border-color: var(--p-gold-hi, #f0d69a); }
+.hud-feed .feed-line.old { opacity: 0; }
+.hud-feed .feed-icon { display: inline-block; width: 1.4em; }
+@keyframes feed-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+body.touch .hud-feed { bottom: 220px; width: min(260px, 45vw); }
+#hud:has(> .overlay:not(.hidden), > .dilemma-wrap, > .match-overlay) .hud-feed { display: none; }

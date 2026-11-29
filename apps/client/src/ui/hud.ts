@@ -299,6 +299,34 @@ export class Hud {
     this.chatOpen = false;
   }
 
+  /** the activity feed (online): what the other players are up to. At most five lines, each fading after a while; a
+   *  friend's line is picked out; a click on a line marks where that player is. The header folds it away. */
+  addFeedLine(name: string, icon: string, text: string, opts: { friend?: boolean; onClick?: () => void } = {}) {
+    const box = this.root.querySelector('.hud-feed') as HTMLElement;
+    const list = box.querySelector('.feed-list') as HTMLElement;
+    const head = box.querySelector('.feed-head') as HTMLButtonElement;
+    if (!head.onclick) {
+      let folded = false;
+      try { folded = localStorage.getItem('dacka.feedFolded') === '1'; } catch { /* ignore */ }
+      const paint = () => { box.classList.toggle('folded', folded); head.textContent = `${folded ? '▸' : '▾'} ${L({ tr: 'Kampüste neler oluyor', en: "What's happening on campus" })}`; };
+      head.onclick = () => { folded = !folded; try { localStorage.setItem('dacka.feedFolded', folded ? '1' : '0'); } catch { /* ignore */ } paint(); };
+      paint();
+      onLangChange(paint);
+    }
+    box.classList.remove('hidden');
+    const line = document.createElement('div');
+    line.className = `feed-line${opts.friend ? ' friend' : ''}${opts.onClick ? ' clickable' : ''}`;
+    const i = document.createElement('span'); i.className = 'feed-icon'; i.textContent = icon;
+    const b = document.createElement('b'); b.textContent = name;
+    const tx = document.createElement('span'); tx.textContent = ` ${text}`;
+    line.append(i, b, tx);
+    if (opts.onClick) { line.title = L({ tr: 'Haritada nerede olduğunu işaretle', en: 'Mark where they are on the map' }); line.onclick = opts.onClick; }
+    list.appendChild(line);
+    while (list.children.length > 5) list.firstElementChild!.remove();
+    setTimeout(() => line.classList.add('old'), 10_000);
+    setTimeout(() => { line.remove(); if (!list.children.length) box.classList.add('hidden'); }, 12_000);
+  }
+
   addChatLine(name: string, text: string, mine = false) {
     const log = this.root.querySelector('.chat-log') as HTMLElement;
     const line = document.createElement('div');
@@ -369,6 +397,7 @@ export class Hud {
       <div class="hud-toasts"></div>
       <div class="hud-prompt hidden"></div>
       <div class="hud-banner hidden"><span></span><button type="button" class="secondary"></button></div>
+      <div class="hud-feed hidden"><button type="button" class="feed-head"></button><div class="feed-list"></div></div>
       <div class="hud-done hidden"><div class="hd-title"></div><div class="hd-text"></div><button type="button"></button></div>
       <div class="chat hidden">
         <div class="chat-log"></div>

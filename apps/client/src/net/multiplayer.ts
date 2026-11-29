@@ -6,6 +6,9 @@ import { sb } from './supabase';
 import type { Spots } from '../game/spots';
 
 /** spots/since: the bed and desks you hold, and when you came online (older versions of the game send neither) */
+/** one line of the activity feed: what a player did ("etütte ders çalışıyor"), their name goes in front of it */
+export interface PeerAct { icon: string; tr: string; en: string }
+
 export interface PeerProfile { id: string; name: string; look: CharacterLook; grade: number; gender: 'girl' | 'boy'; spots?: Spots; since?: number }
 /** lying: asleep in bed (older versions of the game don't send it) */
 export interface PeerPos { id: string; x: number; y: number; dir: number; moving: boolean; room: string; lying?: boolean }
@@ -18,6 +21,8 @@ type Handlers = {
   onPos?: (p: PeerPos) => void;
   onChat?: (from: string, name: string, text: string) => void;
   onEmote?: (from: string, emoji: string) => void;
+  /** something another player did, for the activity feed */
+  onAct?: (from: string, act: PeerAct) => void;
   /** someone sent you a friend request or accepted yours (only a nudge: check the database for what's true) */
   onFriend?: (from: string, kind: FriendNudge) => void;
   /** someone is closing the game on purpose (presence notices a little later) */
@@ -74,6 +79,11 @@ export class Multiplayer {
       const p = payload as { id: string; name: string; text: string };
       this.h.onChat?.(p.id, p.name, String(p.text).slice(0, 140));
     });
+    ch.on('broadcast', { event: 'act' }, ({ payload }) => {
+      const p = payload as { id?: unknown; icon?: unknown; tr?: unknown; en?: unknown };
+      if (typeof p.id !== 'string' || typeof p.tr !== 'string' || typeof p.en !== 'string') return;
+      this.h.onAct?.(p.id, { icon: String(p.icon ?? '').slice(0, 4), tr: p.tr.slice(0, 120), en: p.en.slice(0, 120) });
+    });
     ch.on('broadcast', { event: 'emote' }, ({ payload }) => this.h.onEmote?.((payload as { id: string }).id, (payload as { e: string }).e));
     ch.on('broadcast', { event: 'bye' }, ({ payload }) => { const id = (payload as { id: string }).id; if (typeof id === 'string') this.h.onBye?.(id); });
     ch.on('broadcast', { event: 'status' }, ({ payload }) => {
@@ -118,6 +128,11 @@ export class Multiplayer {
 
   chat(text: string) {
     void this.channel?.send({ type: 'broadcast', event: 'chat', payload: { id: this.me.id, name: this.me.name, text: text.slice(0, 140) } });
+  }
+
+  /** something you did, for the others' activity feed (a short line in both languages, without your name) */
+  act(a: PeerAct) {
+    void this.channel?.send({ type: 'broadcast', event: 'act', payload: { id: this.me.id, icon: a.icon, tr: a.tr.slice(0, 120), en: a.en.slice(0, 120) } });
   }
 
   emote(e: string) {

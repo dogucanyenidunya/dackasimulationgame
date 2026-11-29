@@ -28,6 +28,8 @@ export interface PeerHost {
   /** a game screen is open: the scene holds you still */
   setPlaying: (on: boolean) => void;
   openChat: () => void;
+  /** a line for the others' activity feed (a win, say) */
+  announce?: (key: string, icon: string, text: { tr: string; en: string }) => void;
   uiHost: HTMLElement;
 }
 
@@ -238,6 +240,11 @@ export class PeerPlay {
   /** won (true), lost (false) or didn't finish (null) */
   private reward(game: PeerGame, won: boolean | null, them: string) {
     if (won === null) return;
+    // (the winner tells everyone; one game is one line)
+    if (won) {
+      const g = game === 'yetimball' ? { tr: 'Yetimball', en: 'Yetimball' } : { tr: 'taş-kâğıt-makas', en: 'rock-paper-scissors' };
+      this.h.announce?.(`win-${Date.now()}`, '🏆', { tr: `${them} ile ${g.tr} oynadı ve kazandı`, en: `beat ${them} at ${g.en}` });
+    }
     const ctx = this.h.ctx();
     const st = ctx.st;
     // (daily keys hold the day they were last done: one key per rewarded game)
